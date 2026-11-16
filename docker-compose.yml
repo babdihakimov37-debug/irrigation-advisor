@@ -32,10 +32,12 @@ services:
       OPEN_METEO_PAST_DAYS: ${OPEN_METEO_PAST_DAYS:-1}
       OPEN_METEO_FORECAST_DAYS: ${OPEN_METEO_FORECAST_DAYS:-3}
       REQUEST_DELAY_S: ${REQUEST_DELAY_S:-1.0}
+      ARCHIVE_LOOKBACK_DAYS: ${ARCHIVE_LOOKBACK_DAYS:-10}
       RAW_DIR: /app/data/raw
       CODE_VERSION: ${CODE_VERSION:-unknown}
     volumes:
       - ./data/raw:/app/data/raw       # raw responses + manifest stay in the repository folder
+      - ./config:/app/config:ro
 
 volumes:
   pgdata:

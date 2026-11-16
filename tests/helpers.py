@@ -9,7 +9,7 @@ import copy
 import json
 import math
 import threading
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -71,8 +71,9 @@ def make_fetcher(responder):
         url_full = f"{url}?latitude={params['latitude']}&longitude={params['longitude']}"
         if isinstance(result, Exception):
             return FetchOutcome(url_full, 1, None, None, None, f"{type(result).__name__}: {result}")
-        status, body = result
-        return FetchOutcome(url_full, 1, status, body, utc_now())
+        status, body = result[0], result[1]
+        received = result[2] if len(result) > 2 else utc_now()   # tests can pin the receipt time
+        return FetchOutcome(url_full, 1, status, body, received)
 
     fetcher.calls = calls
     return fetcher
@@ -124,3 +125,39 @@ class MockServer:
 
 def deep(payload: dict) -> dict:
     return copy.deepcopy(payload)
+
+
+def build_archive_response(lat: float, lon: float, start: date, end: date, variables=HOURLY_VARIABLES,
+                           last_valid: datetime | None = None, elevation: float = 483.0, **overrides) -> dict:
+    """Archive-endpoint response (SYNTHETIC): constant values so daily aggregates are known exactly.
+    temp 8.0 C, RH 70, wind 2.0, rain 0.5 mm/h (12 mm/day), SW 100 (2400 Wh/m2/day), ET0 0.1 mm/h (2.4 mm/day)."""
+    values = {"temperature_2m": 8.0, "relative_humidity_2m": 70.0, "wind_speed_10m": 2.0, "precipitation": 0.5,
+              "shortwave_radiation": 100.0, "et0_fao_evapotranspiration": 0.1, "soil_moisture_0_to_7cm": 0.27,
+              "soil_moisture_7_to_28cm": 0.26, "soil_moisture_28_to_100cm": 0.25}
+    values.update(overrides)
+    times, cols = [], {v: [] for v in variables}
+    t = datetime(start.year, start.month, start.day, tzinfo=UTC)
+    stop = datetime(end.year, end.month, end.day, 23, tzinfo=UTC)
+    while t <= stop:
+        times.append(t.strftime("%Y-%m-%dT%H:%M"))
+        for v in variables:
+            cols[v].append(None if (last_valid is not None and t > last_valid) else values[v])
+        t += timedelta(hours=1)
+    return {"_synthetic": True, "latitude": round(lat, 4), "longitude": round(lon, 4), "utc_offset_seconds": 0,
+            "timezone": "GMT", "elevation": elevation, "hourly": {"time": times, **cols}}
+
+
+def archive_or_forecast_responder(archive_kwargs=None, forecast_start=None):
+    """One responder for both endpoints (archive requests carry start_date/end_date)."""
+    archive_kwargs = archive_kwargs or {}
+
+    def responder(call_no, params):
+        lat, lon = float(params["latitude"]), float(params["longitude"])
+        if "start_date" in params:
+            variables = tuple(params["hourly"].split(","))
+            kw = archive_kwargs(params) if callable(archive_kwargs) else archive_kwargs
+            return 200, to_bytes(build_archive_response(
+                lat, lon, date.fromisoformat(params["start_date"]), date.fromisoformat(params["end_date"]),
+                variables, **kw))
+        return 200, to_bytes(build_response(lat, lon, start=forecast_start))
+    return responder

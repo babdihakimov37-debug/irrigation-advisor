@@ -1,4 +1,4 @@
-# Weather-Based Irrigation Advisory – Data Collection MVP (Checkpoint 1)
+# Weather-Based Irrigation Advisory – Checkpoint 2 (reliable collection and data quality)
 
 UDE5014CM Assessment 2 · Student: Abdihakimov Bahodir (5ITB02) · Module Leader: Sanjar Bekov
 
@@ -9,8 +9,8 @@ not field measurements. This is not agronomic advice.
 > Weather data by [Open-Meteo.com](https://open-meteo.com) (CC BY 4.0). Values are processed (stored per forecast
 > snapshot; later aggregated to local days).
 
-**What Checkpoint 1 delivers** – see [docs/CHECKPOINT1.md](docs/CHECKPOINT1.md) for the value statement, acceptance
-criteria, test specification and evidence register.
+**Stages:** [Checkpoint 1](docs/CHECKPOINT1.md) (collection MVP) · [Checkpoint 2](docs/CHECKPOINT2.md) (reliability, later-version
+retrieval, quality monitoring, offline rebuild). Each stage is a git tag (`git checkout cp1` / `cp2`) that runs independently.
 
 | Capability | Where |
 |---|---|
@@ -20,7 +20,10 @@ criteria, test specification and evidence register.
 | PostgreSQL 16 schema with keys, CHECK constraints, append-only forecasts | `migrations/001_init.sql` |
 | Persistence + retrieval of new records | `collector.py`, `repository.py`, CLI `show` / `runs` / SQL |
 | Automatic hourly collection (minute 05, Asia/Tashkent) | `scheduler.py`, `docker-compose.yml` |
-| 53 automated tests (valid, invalid, boundary, duplicate, failure, persistence/provenance) | `tests/` |
+| Recovery of failed hourly slots (:20, :35), daily archive retrieval → `later_estimates` | `collector.collect_missing`, `archive.py`, `later.py` |
+| Quality monitoring S1 / S2 / S6, data-target progress report | `sql/`, `queries.py`, `irrigation report` |
+| Offline rebuild from `data/raw` + md5 table checksums | `rebuild.py`, `irrigation rebuild / checksum` |
+| Automated tests (valid, invalid, boundary, duplicate, failure, persistence/provenance, rebuild) | `tests/` |
 
 ## Quick start A – fully automatic (Docker)
 
@@ -49,7 +52,12 @@ python -m irrigation collect                             # one new genuine recor
 python -m irrigation show --site Fergana --hours 12      # retrieve it, with full provenance
 python -m irrigation verify --site Fergana               # hash / raw file / manifest / row count
 python -m irrigation status
-python -m irrigation run                                 # automatic hourly collection (foreground)
+python -m irrigation collect-archive                     # later source version (stores only complete days)
+python -m irrigation report                              # completeness S1, usable site-days S2, issues S6
+python -m irrigation query S2                            # any named query (sql/S*.sql)
+python -m irrigation checksum                            # row counts + md5 per data table
+python -m irrigation rebuild                             # replay data/raw into the DB (offline, idempotent)
+python -m irrigation run                                 # automatic: collect :05, recover :20/:35, archive 07:00Z
 ```
 
 If `probe` reports a variable as `ALL NULL`, set `OPEN_METEO_MODEL` in `.env` to a model that provides it and re-run.
@@ -59,7 +67,7 @@ The one-shot version of all steps: `bash scripts/checkpoint1_check.sh`.
 
 ```bash
 docker compose up -d db          # tests use a throw-away schema inside this PostgreSQL
-python -m pytest -v              # 53 tests, ~5 s
+python -m pytest -v              # ~10 s
 ```
 Set `TEST_DATABASE_URL` to use another PostgreSQL. Tests that need PostgreSQL are *skipped* (with a message) if it
 is unreachable; CI (`.github/workflows/ci.yml`) runs them against a PostgreSQL 16 service.
@@ -73,9 +81,11 @@ time, collection health, data-quality issues, provenance completeness (must retu
 ## Layout
 
 ```
-src/irrigation/   config, timeutil, sites, validation, openmeteo, rawstore, db, collector, repository, verify, scheduler, cli
-migrations/       001_init.sql
-sql/              checkpoint1_queries.sql
+src/irrigation/   config, study, timeutil, sites, validation, openmeteo, rawstore, db, collector, archive, later, aggregate,
+                  queries, rebuild, repository, verify, scheduler, cli
+config/           study.json (approved study design)
+migrations/       001_init.sql, 002_archive_and_later.sql
+sql/              S1, S2, S6 (+ checkpoint1_queries.sql)
 tests/            unit, integration (PostgreSQL), HTTP-client, end-to-end CLI, scheduler tests + synthetic fixtures
 docs/             CHECKPOINT1.md, decisions/ (ADRs), issues/ (work items), AI_USE_LOG.md, evidence/
 data/raw/         gzip raw responses + manifest.jsonl (created by the collector)

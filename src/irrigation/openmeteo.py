@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Callable
 
 import requests
@@ -42,6 +42,22 @@ def build_params(lat: float, lon: float, settings: Settings) -> dict[str, Any]:
     if settings.model:
         params["models"] = settings.model
     return params
+
+
+def build_archive_params(lat: float, lon: float, start: "date", end: "date", model: str,
+                         variables: tuple[str, ...]) -> dict[str, Any]:
+    """Historical Weather (archive) request: UTC hours for whole UTC days start..end."""
+    return {
+        "latitude": lat,
+        "longitude": lon,
+        "start_date": start.isoformat(),
+        "end_date": end.isoformat(),
+        "hourly": ",".join(variables),
+        "timezone": "UTC",
+        "timeformat": "iso8601",
+        "wind_speed_unit": "ms",
+        "models": model,
+    }
 
 
 def build_params_for_site(site: Site | dict, settings: Settings) -> dict[str, Any]:

@@ -16,8 +16,12 @@ def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def save_raw(raw_dir: Path, site_name: str, slot: datetime, body: bytes, kind: str = "forecast") -> tuple[str, str]:
-    """Store body as gzip, append a manifest line. Returns (path relative to raw_dir, sha256 of body)."""
+def save_raw(raw_dir: Path, site_name: str, slot: datetime, body: bytes, kind: str = "forecast",
+             meta: dict | None = None) -> tuple[str, str]:
+    """Store body as gzip, append a manifest line. Returns (path relative to raw_dir, sha256 of body).
+
+    `meta` (endpoint, model, received_at_utc, request_url, params, http_status, attempts, code_version, ...)
+    is written to the manifest so the database can be rebuilt from the files alone (`irrigation rebuild`)."""
     digest = sha256_hex(body)
     slot = ensure_utc(slot)
     rel = Path(site_name.lower()) / slot.strftime("%Y-%m-%d") / f"{kind}_{slot.strftime('%H%M')}Z_{digest[:12]}.json.gz"
@@ -35,6 +39,8 @@ def save_raw(raw_dir: Path, site_name: str, slot: datetime, body: bytes, kind: s
         "slot_utc": slot.isoformat(),
         "saved_at_utc": utc_now().isoformat(),
     }
+    if meta:
+        entry["meta"] = meta
     with open(Path(raw_dir) / MANIFEST_NAME, "a", encoding="utf-8") as manifest:
         manifest.write(json.dumps(entry, ensure_ascii=False) + "\n")
     return rel.as_posix(), digest

@@ -11,6 +11,11 @@ ATTRIBUTION = (
     "Values are processed (stored per forecast snapshot; aggregated to local days later)."
 )
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+ATTRIBUTION_ERA5 = (
+    "Weather data by Open-Meteo.com (https://open-meteo.com), CC BY 4.0; ERA5-Land reanalysis: Copernicus "
+    "Climate Change Service / ECMWF (generated using Copernicus Climate Change Service information). Values are processed."
+)
 DEFAULT_DATABASE_URL = "postgresql://irrigation:irrigation_local_pw@localhost:5432/irrigation"
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -50,6 +55,8 @@ def detect_code_version() -> str:
 class Settings:
     database_url: str = DEFAULT_DATABASE_URL
     forecast_url: str = FORECAST_URL
+    archive_url: str = ARCHIVE_URL
+    archive_lookback_days: int = 10
     model: str = ""  # "" = provider default (best_match)
     past_days: int = 1
     forecast_days: int = 3
@@ -71,6 +78,8 @@ class Settings:
         return cls(
             database_url=env.get("DATABASE_URL", DEFAULT_DATABASE_URL),
             forecast_url=env.get("OPEN_METEO_URL", FORECAST_URL),
+            archive_url=env.get("OPEN_METEO_ARCHIVE_URL", ARCHIVE_URL),
+            archive_lookback_days=int(env.get("ARCHIVE_LOOKBACK_DAYS", "10")),
             model=env.get("OPEN_METEO_MODEL", "").strip(),
             past_days=int(env.get("OPEN_METEO_PAST_DAYS", "1")),
             forecast_days=int(env.get("OPEN_METEO_FORECAST_DAYS", "3")),

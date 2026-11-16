@@ -39,3 +39,24 @@ def settings(schema_url, tmp_path):
     _, url = schema_url
     return Settings(database_url=url, raw_dir=tmp_path / "raw", request_delay_s=0, backoff_base_s=0,
                     max_retries=3, code_version="test-0000000000000000000000000000000000000000")
+
+
+@pytest.fixture()
+def make_conn():
+    """Factory for additional isolated schemas (e.g. to rebuild a database from raw files)."""
+    created = []
+    admin = psycopg.connect(BASE_URL, autocommit=True)
+
+    def factory():
+        schema = "t_" + uuid.uuid4().hex[:12]
+        admin.execute(f'CREATE SCHEMA "{schema}"')
+        c = db.connect(BASE_URL, schema=schema)
+        db.init_db(c)
+        created.append((schema, c))
+        return c
+
+    yield factory
+    for schema, c in created:
+        c.close()
+        admin.execute(f'DROP SCHEMA "{schema}" CASCADE')
+    admin.close()

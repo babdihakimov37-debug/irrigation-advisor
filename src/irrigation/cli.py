@@ -12,8 +12,9 @@ from pathlib import Path
 
 import psycopg
 
-from . import __version__, collector, db, openmeteo, repository, scheduler, verify
+from . import __version__, archive, collector, db, openmeteo, queries, rebuild, repository, scheduler, verify
 from .config import ATTRIBUTION, Settings
+from .study import load_study
 from .timeutil import to_local, utc_now
 from .validation import HOURLY_VARIABLES, ResponseValidationError, validate_response
 
@@ -63,7 +64,7 @@ def cmd_run(args, settings: Settings) -> int:
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
-    print(f"collector running (hourly at minute 05, {len(db.SITES)} sites). Ctrl+C to stop.")
+    print("collector running: hourly :05 collect, :20/:35 recover, daily 07:00Z archive. Ctrl+C to stop.")
     scheduler.run_forever(settings, stop, run_now=not args.wait)
     return 0
 
@@ -180,8 +181,79 @@ def cmd_probe(args, settings: Settings) -> int:
     return 1 if bad else 0
 
 
+def cmd_collect_archive(args, settings: Settings) -> int:
+    with _connect(settings) as conn:
+        models = tuple(args.model) if args.model else archive.DEFAULT_MODELS
+        try:
+            results = archive.collect_later(conn, settings, load_study(), models=models)
+        except ValueError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+    for r in results:
+        print(f"{r.site:<10} {r.status:<9} {r.message or ('run %s, %d rows' % (r.run_id, r.n_rows))}")
+    return 1 if any(r.status == "failed" for r in results) else 0
+
+
+def cmd_recover(args, settings: Settings) -> int:
+    now = utc_now()
+    with _connect(settings) as conn:
+        results = collector.collect_missing(conn, settings, now.replace(minute=0, second=0, microsecond=0), now)
+    if not results:
+        print("nothing to recover: every site has a stored snapshot for this hour")
+    for r in results:
+        print(f"{r.site:<10} {r.status:<9} {r.message or ('run %s, %d rows' % (r.run_id, r.n_rows))}")
+    return 0
+
+
+def cmd_report(args, settings: Settings) -> int:
+    with _connect(settings) as conn:
+        print(queries.format_report(conn, load_study(), settings, utc_now()))
+    return 0
+
+
+def cmd_query(args, settings: Settings) -> int:
+    with _connect(settings) as conn:
+        try:
+            rows = queries.run_query(conn, args.id, load_study(), settings)
+        except ValueError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+    if not rows:
+        print("(no rows)")
+        return 0
+    cols = list(rows[0])
+    print(" | ".join(cols))
+    for r in rows[: args.limit]:
+        print(" | ".join("" if r[c] is None else str(r[c]) for c in cols))
+    if len(rows) > args.limit:
+        print(f"... {len(rows) - args.limit} more rows (use --limit)")
+    return 0
+
+
+def cmd_rebuild(args, settings: Settings) -> int:
+    with _connect(settings) as conn:
+        db.init_db(conn)
+        res = rebuild.rebuild_from_raw(conn, settings.raw_dir)
+        sums = rebuild.table_checksums(conn)
+    print(f"replayed {res.replayed} stored responses, {res.duplicates} already present, {res.skipped} skipped")
+    for item in res.corrupt:
+        print(f"CORRUPT raw file (hash mismatch): {item}")
+    for item in res.failed:
+        print(f"FAILED: {item}")
+    for table, (n, h) in sums.items():
+        print(f"{table:<17} rows={n:<8} md5={h}")
+    return 1 if res.corrupt or res.failed else 0
+
+
+def cmd_checksum(args, settings: Settings) -> int:
+    with _connect(settings) as conn:
+        for table, (n, h) in rebuild.table_checksums(conn).items():
+            print(f"{table:<17} rows={n:<8} md5={h}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="irrigation", description="Irrigation advisor - data collection (Checkpoint 1)")
+    p = argparse.ArgumentParser(prog="irrigation", description="Weather-based irrigation advisor - collection, quality, analysis, application")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -218,6 +290,18 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--site")
     pr.add_argument("--save", help="write a JSON summary to this path (evidence)")
     pr.set_defaults(fn=cmd_probe)
+    ca = sub.add_parser("collect-archive", help="retrieve the later source version (archive) -> later_estimates")
+    ca.add_argument("--model", action="append", help="best_match (default) and/or era5_land")
+    ca.set_defaults(fn=cmd_collect_archive)
+
+    sub.add_parser("recover", help="collect only sites without a stored snapshot this hour").set_defaults(fn=cmd_recover)
+    sub.add_parser("report", help="collection completeness, data-target progress, quality issues").set_defaults(fn=cmd_report)
+    q = sub.add_parser("query", help="run a named SQL query (S1..S7)")
+    q.add_argument("id")
+    q.add_argument("--limit", type=int, default=40)
+    q.set_defaults(fn=cmd_query)
+    sub.add_parser("rebuild", help="rebuild the database from data/raw (offline) and print table checksums").set_defaults(fn=cmd_rebuild)
+    sub.add_parser("checksum", help="print row counts and md5 checksums of the data tables").set_defaults(fn=cmd_checksum)
     return p
 
 

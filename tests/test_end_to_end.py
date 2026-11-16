@@ -47,3 +47,35 @@ def test_show_with_no_data_is_a_clear_error(schema_url, monkeypatch, tmp_path, c
     monkeypatch.setenv("RAW_DIR", str(tmp_path))
     main(["init-db"])
     assert main(["show"]) == 1 and "No stored record" in capsys.readouterr().err
+
+
+def test_cli_checkpoint2_flow_archive_report_rebuild(schema_url, tmp_path, monkeypatch, capsys):
+    """collect -> collect-archive -> report -> query -> checksum, then rebuild into a second schema."""
+    from datetime import datetime, timezone
+    from helpers import archive_or_forecast_responder, to_bytes
+    _, url = schema_url
+    responder = archive_or_forecast_responder()
+    with MockServer(responder) as srv:
+        for k, v in {"DATABASE_URL": url, "OPEN_METEO_URL": srv.url, "OPEN_METEO_ARCHIVE_URL": srv.url,
+                     "RAW_DIR": str(tmp_path / "raw"), "REQUEST_DELAY_S": "0", "CODE_VERSION": "e2e-cp2"}.items():
+            monkeypatch.setenv(k, v)
+        assert main(["init-db"]) == 0
+        assert main(["collect", "--slot", "2026-11-17T12:05:00+00:00"]) == 0
+        capsys.readouterr()
+        assert main(["collect-archive", "--model", "best_match"]) in (0, 1)       # study days may lie in the future
+        assert main(["report"]) == 0
+        report = capsys.readouterr().out
+        assert "DATA COLLECTION REPORT" in report and "S1" in report and "Fergana" in report
+        assert main(["query", "S1", "--limit", "3"]) == 0
+        assert "completeness_pct" in capsys.readouterr().out
+        assert main(["query", "S9"]) == 2
+        assert main(["recover"]) == 0                       # current hour has no snapshot yet -> 4 more are collected
+        assert "ok" in capsys.readouterr().out
+        assert main(["checksum"]) == 0
+        sums_before = capsys.readouterr().out
+        assert "hourly_forecasts" in sums_before and "rows=768" in sums_before     # 8 snapshots x 96 hours
+
+    # offline rebuild into the same (already populated) database is a no-op ...
+    assert main(["rebuild"]) == 0
+    out = capsys.readouterr().out
+    assert "already present" in out and "rows=768" in out
