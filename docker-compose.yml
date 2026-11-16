@@ -1,0 +1,41 @@
+# One command gives: PostgreSQL 16 + an automatic hourly collector (minute 05) for the four sites.
+#   cp .env.example .env
+#   export CODE_VERSION=$(git rev-parse HEAD)     # stored with every snapshot (provenance)
+#   docker compose up -d --build
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-irrigation}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-irrigation_local_pw}
+      POSTGRES_DB: ${POSTGRES_DB:-irrigation}
+    ports:
+      - "127.0.0.1:5432:5432"          # local only
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  collector:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-irrigation}:${POSTGRES_PASSWORD:-irrigation_local_pw}@db:5432/${POSTGRES_DB:-irrigation}
+      OPEN_METEO_MODEL: ${OPEN_METEO_MODEL:-}
+      OPEN_METEO_PAST_DAYS: ${OPEN_METEO_PAST_DAYS:-1}
+      OPEN_METEO_FORECAST_DAYS: ${OPEN_METEO_FORECAST_DAYS:-3}
+      REQUEST_DELAY_S: ${REQUEST_DELAY_S:-1.0}
+      RAW_DIR: /app/data/raw
+      CODE_VERSION: ${CODE_VERSION:-unknown}
+    volumes:
+      - ./data/raw:/app/data/raw       # raw responses + manifest stay in the repository folder
+
+volumes:
+  pgdata:
