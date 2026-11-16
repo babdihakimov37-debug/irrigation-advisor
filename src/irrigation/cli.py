@@ -252,6 +252,50 @@ def cmd_checksum(args, settings: Settings) -> int:
     return 0
 
 
+def cmd_build_features(args, settings: Settings) -> int:
+    from . import features
+    with _connect(settings) as conn:
+        counts = features.build_features(conn, settings, load_study(), utc_now())
+    print("features:", ", ".join(f"{k}={v}" for k, v in counts.items()))
+    return 0
+
+
+def cmd_advise(args, settings: Settings) -> int:
+    from . import advise, features
+    study = load_study()
+    with _connect(settings) as conn:
+        features.build_features(conn, settings, study, utc_now())
+        n = advise.generate_recommendations(conn, settings, args.ruleset)
+        n["missing"] = advise.add_missing_days(conn, study.target_dates, utc_now(), args.ruleset)
+    print("recommendations stored:", ", ".join(f"{k}={v}" for k, v in n.items()))
+    return 0
+
+
+def cmd_analyze(args, settings: Settings) -> int:
+    from .analysis import FinalAlreadyRun, InsufficientData, run_analysis
+    study = load_study()
+    with _connect(settings) as conn:
+        from . import features
+        features.build_features(conn, settings, study, utc_now())
+        try:
+            r = run_analysis(conn, settings, study, Path(args.out), final=args.final, force_final=args.force_final)
+        except (InsufficientData, FinalAlreadyRun) as exc:
+            print(f"STOP: {exc}", file=sys.stderr)
+            return 3
+    print(Path(args.out, "summary.md").read_text(encoding="utf-8"))
+    print(f"full results: {Path(args.out, 'results.json')}  figures: {len(r.get('figures', []))}")
+    return 0
+
+
+def cmd_export_snapshot(args, settings: Settings) -> int:
+    from . import export
+    with _connect(settings) as conn:
+        sums = export.export_snapshot(conn, Path(args.out))
+    for name, h in sums.items():
+        print(f"{h}  {name}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="irrigation", description="Weather-based irrigation advisor - collection, quality, analysis, application")
     p.add_argument("--version", action="version", version=__version__)
@@ -302,6 +346,19 @@ def build_parser() -> argparse.ArgumentParser:
     q.set_defaults(fn=cmd_query)
     sub.add_parser("rebuild", help="rebuild the database from data/raw (offline) and print table checksums").set_defaults(fn=cmd_rebuild)
     sub.add_parser("checksum", help="print row counts and md5 checksums of the data tables").set_defaults(fn=cmd_checksum)
+    bf = sub.add_parser("build-features", help="build leakage-safe daily features (cutoff-passed days only)")
+    bf.set_defaults(fn=cmd_build_features)
+    ad = sub.add_parser("advise", help="build features and store irrigation recommendations (rules)")
+    ad.add_argument("--ruleset", default="v1")
+    ad.set_defaults(fn=cmd_advise)
+    an = sub.add_parser("analyze", help="run the CP3 analysis (stops if data are insufficient)")
+    an.add_argument("--out", default="reports")
+    an.add_argument("--final", action="store_true", help="evaluate the test partition (7-12 Dec) ONCE")
+    an.add_argument("--force-final", action="store_true", help="repeat the final evaluation (logged as forced)")
+    an.set_defaults(fn=cmd_analyze)
+    ex = sub.add_parser("export-snapshot", help="write a frozen CSV.gz snapshot with SHA256SUMS")
+    ex.add_argument("--out", default="exports/snapshot")
+    ex.set_defaults(fn=cmd_export_snapshot)
     return p
 
 

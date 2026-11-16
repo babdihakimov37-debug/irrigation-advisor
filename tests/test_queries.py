@@ -118,3 +118,47 @@ def test_report_text_mentions_all_sections(conn, settings):
 def test_unknown_query_id_is_rejected(conn, settings):
     with pytest.raises(ValueError, match="unknown query"):
         queries.run_query(conn, "S99", STUDY, settings)
+
+
+# ---- CP3 queries on the SYNTHETIC study database
+def _prep(study_db):
+    from datetime import datetime, timezone
+    from irrigation import advise, features
+    conn, settings, study = study_db
+    features.build_features(conn, settings, study, datetime(2026, 12, 8, 7, tzinfo=timezone.utc))
+    advise.generate_recommendations(conn, settings)
+    return conn, settings, study
+
+
+def test_s3_forecast_error_per_site(study_db):
+    from irrigation.queries import run_query
+    conn, settings, study = _prep(study_db)
+    rows = run_query(conn, "S3", study, settings)
+    assert [r["site"] for r in rows] == ["Fergana", "Gulistan", "Samarkand", "Urgench"]
+    assert all(r["n_days"] >= 19 and 0 < float(r["mae_mm"]) < 1.0 and float(r["rmse_mm"]) >= float(r["mae_mm"]) for r in rows)
+
+
+def test_s4_shares_sum_to_100_per_site_and_basis(study_db):
+    from collections import defaultdict
+    from irrigation.queries import run_query
+    conn, settings, study = _prep(study_db)
+    tot = defaultdict(float)
+    for r in run_query(conn, "S4", study, settings):
+        tot[(r["site"], r["basis"])] += float(r["pct_of_site_basis"])
+    assert len(tot) == 8 and all(abs(v - 100) < 0.5 for v in tot.values())
+
+
+def test_s5_rain_effect_columns(study_db):
+    from irrigation.queries import run_query
+    conn, settings, study = _prep(study_db)
+    rows = run_query(conn, "S5", study, settings)
+    assert len(rows) == 4 and all(r["days_where_rain_changed_advice"] <= r["days_with_effective_rain"] <= r["decided_days"] for r in rows)
+
+
+def test_s7_rolling_mean_is_the_mean_of_three_days(study_db):
+    from irrigation.queries import run_query
+    conn, settings, study = _prep(study_db)
+    rows = [r for r in run_query(conn, "S7", study, settings) if r["site"] == "Fergana"]
+    third = rows[2]
+    assert float(third["et0_rolling3_mm_day"]) == pytest.approx(sum(float(r["et0_mm_day"]) for r in rows[:3]) / 3, abs=0.002)
+    assert rows[0]["change_vs_prev_day"] is None

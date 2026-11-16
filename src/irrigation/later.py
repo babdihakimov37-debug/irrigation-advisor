@@ -13,7 +13,7 @@ from .timeutil import local_day_bounds_utc
 def cutoff_hour_utc(target_date: date, lead_days: int = 1) -> datetime:
     """18:00 Asia/Tashkent on D-lead == 13:00 UTC (UTC+5, no DST)."""
     start, _ = local_day_bounds_utc(target_date - timedelta(days=lead_days))
-    return start + timedelta(hours=13)
+    return start + timedelta(hours=18)   # local midnight + 18 h (local day starts 19:00 UTC the evening before)
 
 
 def update_later_estimates(

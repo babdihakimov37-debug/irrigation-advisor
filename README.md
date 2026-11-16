@@ -1,4 +1,4 @@
-# Weather-Based Irrigation Advisory – Checkpoint 2 (reliable collection and data quality)
+# Weather-Based Irrigation Advisory – Checkpoint 3 (analysis and decision support)
 
 UDE5014CM Assessment 2 · Student: Abdihakimov Bahodir (5ITB02) · Module Leader: Sanjar Bekov
 
@@ -62,6 +62,16 @@ python -m irrigation run                                 # automatic: collect :0
 
 If `probe` reports a variable as `ALL NULL`, set `OPEN_METEO_MODEL` in `.env` to a model that provides it and re-run.
 The one-shot version of all steps: `bash scripts/checkpoint1_check.sh`.
+
+## Checkpoint 3 – analysis (needs collected data)
+
+```bash
+python -m irrigation collect-archive && python -m irrigation collect-archive --model era5_land
+python -m irrigation build-features && python -m irrigation advise
+python -m irrigation analyze --out reports            # stops with a message if data are insufficient
+python -m irrigation analyze --out reports --final    # test partition: ONCE, after 12 Dec
+```
+Details: [docs/CHECKPOINT3.md](docs/CHECKPOINT3.md). Tests use a synthetic database (`tests/synth.py`) and never feed any result.
 
 ## Tests
 
