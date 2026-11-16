@@ -27,10 +27,11 @@ def test_next_daily():
     assert scheduler.next_daily(at(23, 0), 7, 0) == at(7, 0, d=17)
 
 
-def test_default_entries_cover_collect_recover_archive():
+def test_default_entries_cover_collect_recover_archive_advise():
     names = {e.name: e for e in scheduler.default_entries()}
-    assert set(names) == {"collect", "recover", "archive"}
+    assert set(names) == {"collect", "recover", "archive", "advise-am", "advise-cutoff"}
     assert names["archive"].due(at(8, 0)) == at(7, 0, d=17)               # 12:00 Asia/Tashkent daily
+    assert names["advise-cutoff"].due(at(12, 0)) == at(13, 10)            # just after the 18:00 Tashkent cutoff
 
 
 def test_run_forever_orders_jobs_by_time_and_catches_up_once(monkeypatch):

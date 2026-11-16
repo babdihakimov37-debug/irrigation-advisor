@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Irrigation advisor</title>
+<style>
+  :root { --bg:#f6f7f4; --fg:#1d2420; --muted:#5b6660; --card:#fff; --line:#dfe3dc; --accent:#1b6ca8;
+          --go:#b3261e; --wait:#1b7a4b; --review:#8a6100; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141815; --fg:#e8ece6; --muted:#9aa59d; --card:#1c211d; --line:#2c342e;
+          --accent:#6db3e8; --go:#ff8a80; --wait:#6fd3a0; --review:#f0c060; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.5 system-ui,sans-serif; background:var(--bg); color:var(--fg); }
+  header, main { max-width:980px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.4rem; margin:0 0 4px; } h2 { font-size:1.05rem; margin:0 0 8px; }
+  .muted { color:var(--muted); font-size:.9rem; }
+  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:12px; }
+  .grid .card { margin:0; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-weight:600; font-size:.8rem; border:1px solid currentColor; }
+  .CONSIDER { color:var(--go); } .POSTPONE { color:var(--wait); } .REVIEW { color:var(--review); }
+  table { border-collapse:collapse; width:100%; font-size:.92rem; } th,td { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); }
+  button, select, input { font:inherit; padding:6px 10px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
+  button { cursor:pointer; border-color:var(--accent); color:var(--accent); } button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--accent); }
+  form { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); align-items:end; }
+  label { display:grid; gap:2px; font-size:.85rem; color:var(--muted); }
+  .err { color:var(--go); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Weather-based irrigation advisor</h1>
+  <div class="muted">Decision support from Open-Meteo data (CC BY 4.0, open-meteo.com). Not agronomic advice; assumptions in <a href="#rules">rules v1</a>.</div>
+</header>
+<main>
+  <section class="card"><h2>Tomorrow, from the newest stored forecast <button id="refresh">Refresh</button> <button id="collect">Collect now</button></h2>
+    <div id="live" class="grid" aria-live="polite"></div><div id="liveMsg" class="muted"></div></section>
+  <section class="card"><h2>Stored recommendations <select id="basis"><option value="forecast">forecast basis</option><option value="later_version">later-version basis</option></select></h2>
+    <div id="stored"></div></section>
+  <section class="card"><h2>What if? (rule preview)</h2>
+    <form id="pv"><label>ET0 mm/day<input name="et0" type="number" step="0.1" min="0" value="3.0" required></label>
+      <label>Rain mm<input name="rain" type="number" step="0.1" min="0" value="0" required></label>
+      <label>Soil 0–7 cm<input name="s1" type="number" step="0.01" min="0" max="1" value="0.18" required></label>
+      <label>Soil 7–28 cm<input name="s2" type="number" step="0.01" min="0" max="1" value="0.18" required></label>
+      <label>Soil 28–100 cm<input name="s3" type="number" step="0.01" min="0" max="1" value="0.18" required></label>
+      <button>Evaluate</button></form><div id="pvOut" class="muted"></div></section>
+  <section class="card"><h2>Data quality and agreement</h2><div id="quality" class="muted"></div></section>
+  <section class="card" id="rules"><h2>Rules v1</h2><div id="ruleset" class="muted"></div></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const cls = r => r.startsWith("CONSIDER") ? "CONSIDER" : r.startsWith("POSTPONE") ? "POSTPONE" : "REVIEW";
+const n = (v, d=1) => v == null ? "–" : Number(v).toFixed(d);
+async function api(path, opts) { const r = await fetch(path, opts); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || r.statusText); return j; }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function badge(r) { return `<span class="badge ${cls(r)}">${esc(r)}</span>`; }
+async function loadLive() {
+  $("liveMsg").textContent = ""; const box = $("live"); box.innerHTML = "";
+  const sites = await api("/api/sites");
+  for (const s of sites) {
+    try { const d = await api("/api/live/" + encodeURIComponent(s.name));
+      box.insertAdjacentHTML("beforeend", `<div class="card"><strong>${esc(s.name)}</strong> <span class="muted">${esc(d.target_date)}</span><br>${badge(d.recommendation)}
+        <div class="muted">${esc(d.reason_code)}${d.dr1_mm != null ? ` · Dr ${n(d.dr1_mm)} / RAW ${n(d.raw_mm)} mm` : ""}</div>
+        <div class="muted">snapshot: ${d.snapshot_received_at_utc ? esc(d.snapshot_received_at_utc.slice(0,16).replace("T"," ")) + " UTC" : "none"}</div></div>`);
+    } catch (e) { box.insertAdjacentHTML("beforeend", `<div class="card err">${esc(s.name)}: ${esc(e.message)}</div>`); }
+  }
+}
+async function loadStored() {
+  const rows = await api("/api/recommendations?basis=" + $("basis").value);
+  $("stored").innerHTML = rows.length ? `<table><tr><th>Site</th><th>Date</th><th>Advice</th><th>Reason</th><th>Dr1 mm</th><th>RAW mm</th></tr>` +
+    rows.map(r => `<tr><td>${esc(r.site)}</td><td>${esc(r.target_date)}</td><td>${badge(r.recommendation)}</td><td>${esc(r.reason_code)}</td><td>${n(r.dr1_mm)}</td><td>${n(r.raw_mm)}</td></tr>`).join("") + "</table>"
+    : '<span class="muted">No recommendation stored yet (they are written after each 18:00 Tashkent cutoff).</span>';
+}
+async function loadQuality() {
+  const [q, a] = await Promise.all([api("/api/quality"), api("/api/agreement")]);
+  $("quality").innerHTML = `Usable site-days: <b>${q.usable_site_days}</b> of target ${q.target_usable_site_days} (${q.target_met ? "target met" : "target not yet met"}); stored snapshots ${q.runs.stored}, failed ${q.runs.failed}.<br>` +
+    (a.n ? `Forecast-vs-later advice agreement: <b>${n(100*a.agreement)}%</b> (95% CI ${n(100*a.ci95[0])}–${n(100*a.ci95[1])}%, n=${a.n}).` : "Agreement: not enough later-version data yet.");
+}
+async function loadRules() { const r = await api("/api/ruleset");
+  $("ruleset").textContent = `Kc ${r.kc}, root depth ${r.zr_m} m, field capacity ${r.theta_fc}, wilting point ${r.theta_wp}, p ${r.p_depletion} → TAW ${n(r.taw_mm)} mm, RAW ${n(r.raw_mm)} mm, borderline ≥ ${n(r.borderline_mm)} mm. ${r.note}.`; }
+$("pv").addEventListener("submit", async ev => { ev.preventDefault(); const f = new FormData(ev.target);
+  try { const d = await api("/api/preview", { method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({ et0_mm_day:+f.get("et0"), precip_mm:+f.get("rain"), soil_moisture:[+f.get("s1"),+f.get("s2"),+f.get("s3")] }) });
+    $("pvOut").innerHTML = `${badge(d.recommendation)} ${esc(d.reason_code)} · projected depletion ${n(d.dr1_mm)} mm vs RAW ${n(d.raw_mm)} mm`;
+  } catch (e) { $("pvOut").innerHTML = `<span class="err">${esc(e.message)}</span>`; } });
+$("refresh").onclick = () => { loadLive(); loadStored(); loadQuality(); };
+$("basis").onchange = loadStored;
+$("collect").onclick = async () => { $("liveMsg").textContent = "Collecting…"; try { await api("/api/collect", { method:"POST" }); $("refresh").click(); } catch (e) { $("liveMsg").textContent = e.message; } };
+loadLive(); loadStored(); loadQuality(); loadRules();
+</script>
+</body>
+</html>

@@ -296,6 +296,14 @@ def cmd_export_snapshot(args, settings: Settings) -> int:
     return 0
 
 
+def cmd_serve(args, settings: Settings) -> int:
+    import uvicorn
+    from .api import create_app
+    print(f"dashboard: http://{args.host}:{args.port}/   (API docs: /docs)")
+    uvicorn.run(create_app(settings), host=args.host, port=args.port, log_level="info")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="irrigation", description="Weather-based irrigation advisor - collection, quality, analysis, application")
     p.add_argument("--version", action="version", version=__version__)
@@ -359,6 +367,10 @@ def build_parser() -> argparse.ArgumentParser:
     ex = sub.add_parser("export-snapshot", help="write a frozen CSV.gz snapshot with SHA256SUMS")
     ex.add_argument("--out", default="exports/snapshot")
     ex.set_defaults(fn=cmd_export_snapshot)
+    sv = sub.add_parser("serve", help="start the local dashboard + API (default 127.0.0.1:8000)")
+    sv.add_argument("--host", default="127.0.0.1")
+    sv.add_argument("--port", type=int, default=8000)
+    sv.set_defaults(fn=cmd_serve)
     return p
 
 

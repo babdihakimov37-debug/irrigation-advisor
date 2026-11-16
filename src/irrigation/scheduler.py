@@ -3,6 +3,7 @@
   collect  every hour at :05          forecast snapshots for the four sites
   recover  every hour at :20 and :35  re-collect only the sites whose :05 collection failed
   archive  daily 07:00 UTC (12:00)    later-version (archive) retrieval -> later_estimates
+  advise   daily 07:10 and 13:10 UTC  features + stored recommendations (13:10 = just after the 18:00 Tashkent cutoff)
 """
 from __future__ import annotations
 
@@ -77,11 +78,19 @@ def run_archive(settings: Settings, when: datetime) -> None:
             log.info("archive %-10s %-9s %s", r.site, r.status, r.message)
 
 
+def run_advise_job(settings: Settings, when: datetime) -> None:
+    from . import advise
+    with connect(settings.database_url) as conn:
+        log.info("advise %s", advise.run_advise(conn, settings, load_study(), when))
+
+
 def default_entries() -> list[Entry]:
     return [
         Entry("collect", lambda now: next_at_minutes(now, (5,)), run_collect),
         Entry("recover", lambda now: next_at_minutes(now, (20, 35)), run_recover),
         Entry("archive", lambda now: next_daily(now, 7, 0), run_archive),
+        Entry("advise-am", lambda now: next_daily(now, 7, 10), run_advise_job),
+        Entry("advise-cutoff", lambda now: next_daily(now, 13, 10), run_advise_job),
     ]
 
 

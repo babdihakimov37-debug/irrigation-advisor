@@ -1,4 +1,4 @@
-# One command gives: PostgreSQL 16 + an automatic hourly collector (minute 05) for the four sites.
+# One command gives: PostgreSQL 16 + automatic collector/recommendation service + dashboard (http://127.0.0.1:8000/).
 #   cp .env.example .env
 #   export CODE_VERSION=$(git rev-parse HEAD)     # stored with every snapshot (provenance)
 #   docker compose up -d --build
@@ -37,6 +37,24 @@ services:
       CODE_VERSION: ${CODE_VERSION:-unknown}
     volumes:
       - ./data/raw:/app/data/raw       # raw responses + manifest stay in the repository folder
+      - ./config:/app/config:ro
+
+  api:                                  # dashboard + API:  http://127.0.0.1:8000/
+    build: .
+    restart: unless-stopped
+    command: ["python", "-m", "irrigation", "serve", "--host", "0.0.0.0", "--port", "8000"]
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8000:8000"           # local only
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-irrigation}:${POSTGRES_PASSWORD:-irrigation_local_pw}@db:5432/${POSTGRES_DB:-irrigation}
+      RAW_DIR: /app/data/raw
+      CODE_VERSION: ${CODE_VERSION:-unknown}
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - ./reports:/app/reports:ro
       - ./config:/app/config:ro
 
 volumes:

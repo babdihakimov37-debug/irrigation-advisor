@@ -42,8 +42,8 @@ def snapshot_hours(conn: psycopg.Connection, run_id: int, start: datetime, end: 
     return {r["valid_time_utc"]: r for r in rows}
 
 
-def compute_feature_row(hours: dict, snap: dict, target_date: date, horizon: str) -> dict:
-    cutoff = cutoff_utc(target_date, horizon)
+def compute_feature_row(hours: dict, snap: dict, target_date: date, horizon: str, cutoff: datetime | None = None) -> dict:
+    cutoff = cutoff or cutoff_utc(target_date, horizon)
     day = aggregate_day(hours, target_date)
     prev = aggregate_day(hours, target_date - timedelta(days=1))
     sm = soil_at(hours, cutoff)
