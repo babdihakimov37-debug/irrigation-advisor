@@ -51,4 +51,7 @@ def test_client_error_400_is_not_retried():
 def test_connection_refused_reports_error_without_response():
     out = openmeteo.fetch("http://127.0.0.1:9/v1/forecast", {"latitude": 1, "longitude": 2},
                           settings_for("http://127.0.0.1:9/v1/forecast"), sleep=lambda s: None)
-    assert out.body is None and out.status_code is None and out.attempts == 3 and "ConnectionError" in out.error
+    # Linux refuses the closed port (ConnectionError); some Windows firewalls drop it instead (ConnectTimeout,
+    # a ConnectionError subclass in requests). Both mean "no HTTP response", which is what is being tested.
+    assert out.body is None and out.status_code is None and out.attempts == 3
+    assert out.error.split(":")[0] in {"ConnectionError", "ConnectTimeout"}

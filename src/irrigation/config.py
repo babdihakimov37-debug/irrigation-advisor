@@ -13,7 +13,7 @@ ATTRIBUTION = (
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 ATTRIBUTION_ERA5 = (
-    "Weather data by Open-Meteo.com (https://open-meteo.com), CC BY 4.0; ERA5-Land reanalysis: Copernicus "
+    "Weather data by Open-Meteo.com (https://open-meteo.com), CC BY 4.0; ERA5 reanalysis (Hersbach et al., 2023): Copernicus "
     "Climate Change Service / ECMWF (generated using Copernicus Climate Change Service information). Values are processed."
 )
 DEFAULT_DATABASE_URL = "postgresql://irrigation:irrigation_local_pw@localhost:5432/irrigation"

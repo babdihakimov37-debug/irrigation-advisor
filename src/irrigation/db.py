@@ -16,7 +16,11 @@ def connect(database_url: str, schema: str | None = None) -> psycopg.Connection:
 
     `schema` pins search_path (used by the tests to get an isolated, throw-away schema)."""
     options = f"-c search_path={schema}" if schema else None
-    return psycopg.connect(database_url, autocommit=True, row_factory=dict_row, options=options)
+    conn = psycopg.connect(database_url, autocommit=True, row_factory=dict_row, options=options)
+    # Session time zone is pinned to UTC so timestamptz values and ::date casts do not depend on the server's
+    # TimeZone setting (Windows installers default to the OS zone, e.g. Asia/Tashkent; Docker/CI use UTC).
+    conn.execute("SET TIME ZONE 'UTC'")
+    return conn
 
 
 def apply_migrations(conn: psycopg.Connection, directory: Path = MIGRATIONS_DIR) -> list[str]:

@@ -343,7 +343,7 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument("--save", help="write a JSON summary to this path (evidence)")
     pr.set_defaults(fn=cmd_probe)
     ca = sub.add_parser("collect-archive", help="retrieve the later source version (archive) -> later_estimates")
-    ca.add_argument("--model", action="append", help="best_match (default) and/or era5_land")
+    ca.add_argument("--model", action="append", help="best_match (default) and/or era5")
     ca.set_defaults(fn=cmd_collect_archive)
 
     sub.add_parser("recover", help="collect only sites without a stored snapshot this hour").set_defaults(fn=cmd_recover)

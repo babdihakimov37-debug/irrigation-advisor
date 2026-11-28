@@ -33,7 +33,7 @@ recommendation (with the numbers behind it) for every site-day**.
 | AC3 | Rules give the specified class at every boundary (Dr1 = RAW, = 0.70·RAW, rain 4.99 vs 5.0 mm, cap at TAW); unreliable inputs always go to REVIEW with the right reason | `tests/test_rules.py` (T8, T9) |
 | AC4 | The hypothesis test uses a date-block bootstrap, is one-sided, never gives p = 0, rejects a true effect and does not reject a null effect; block CI is wider than i.i.d. CI under autocorrelation | `tests/test_stats.py` (T10) |
 | AC5 | Baseline (persistence) + Linear Regression + Random Forest + provider forecast; forward-chaining CV with embargo; RF tuned only on CV folds | `tests/test_analysis.py` |
-| AC6 | Robustness RC1 (H2), RC2 (ERA5-Land target), RC3 (5/10/20 % masking, 200 reps), rule-parameter sensitivity, high-temperature error analysis | `test_analysis_runs_and_writes_reports` |
+| AC6 | Robustness RC1 (H2), RC2 (ERA5 target, ADR-008), RC3 (5/10/20 % masking, 200 reps), rule-parameter sensitivity, high-temperature error analysis | `test_analysis_runs_and_writes_reports` |
 | AC7 | Analysis refuses to run on less than the approved data (≥ 96 usable site-days, ≥ 24 dates per site) | `test_insufficient_data_is_refused_with_the_real_thresholds` |
 | AC8 | Test partition evaluated once and logged; repeating needs `--force-final` and is logged as forced; development mode stores no test predictions | `test_final_test_is_evaluated_once_and_logged` |
 | AC9 | Same data → same hash and identical numbers | `test_the_analysis_is_reproducible` |
@@ -44,7 +44,7 @@ recommendation (with the numbers behind it) for every site-day**.
 * **Code:** `docker compose up -d db` · `python -m pytest -v` (~80 s; uses a synthetic database, no internet).
 * **On your real data (after collecting ≥ 4 weeks):**
   ```bash
-  python -m irrigation collect-archive          # later versions (also: --model era5_land for RC2)
+  python -m irrigation collect-archive          # later versions (also: --model era5 for RC2)
   python -m irrigation build-features
   python -m irrigation advise                   # stores recommendations (forecast basis + later-version basis)
   python -m irrigation analyze --out reports    # development mode: train + validation only
@@ -74,5 +74,5 @@ recommendation (with the numbers behind it) for every site-day**.
 
 * The approved window is small (≈ 27 days × 4 sites). Effective sample size is smaller than the number of rows because days are autocorrelated; this is reported (`effective_sample_size_dates`) and intervals are wide. Conclusions are about this period only.
 * Kc, root depth, soil texture and depletion fraction are **assumptions**, not calibrations; the sensitivity table shows their effect.
-* ET0 "truth" is the provider's later archive value, not a lysimeter or field measurement; RC2 repeats the analysis against ERA5-Land.
+* ET0 "truth" is the provider's later archive value, not a lysimeter or field measurement; RC2 repeats the analysis against ERA5 (ADR-008; ERA5-Land returns no ET0 in the archive API).
 * If the live API returns no soil moisture for `best_match`, days are not usable (R0 MISSING). Run `python -m irrigation probe` first.

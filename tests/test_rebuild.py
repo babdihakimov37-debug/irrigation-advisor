@@ -17,13 +17,13 @@ def populate(conn, settings):
     for hour in (10, 11, 12):                                                   # three hourly snapshots, all sites
         collector.collect_all(conn, settings, datetime(2026, 11, 18, hour, 5, tzinfo=UTC), fetcher=f)
     archive.collect_later(conn, settings, load_study(), datetime(2026, 11, 19, 7, 0, tzinfo=UTC),
-                          models=("best_match", "era5_land"), fetcher=f)
+                          models=("best_match", "era5"), fetcher=f)
 
 
 def test_manifest_carries_everything_needed_to_rebuild(conn, settings):
     populate(conn, settings)
     entries = manifest_entries(settings.raw_dir)
-    assert len(entries) == 12 + 8                                              # 12 forecast + 4 best_match + 4 era5_land
+    assert len(entries) == 12 + 8                                              # 12 forecast + 4 best_match + 4 era5
     meta = entries[0]["meta"]
     for key in ("endpoint", "model", "received_at_utc", "request_url", "params", "http_status", "attempts", "code_version"):
         assert key in meta

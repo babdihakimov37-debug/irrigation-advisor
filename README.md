@@ -79,7 +79,7 @@ The one-shot version of all steps: `bash scripts/checkpoint1_check.sh`.
 ## Checkpoint 3 – analysis (needs collected data)
 
 ```bash
-python -m irrigation collect-archive && python -m irrigation collect-archive --model era5_land
+python -m irrigation collect-archive && python -m irrigation collect-archive --model era5
 python -m irrigation build-features && python -m irrigation advise
 python -m irrigation analyze --out reports            # stops with a message if data are insufficient
 python -m irrigation analyze --out reports --final    # test partition: ONCE, after 12 Dec
