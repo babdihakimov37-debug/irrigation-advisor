@@ -1,5 +1,5 @@
 {
-  "_comment": "Study window shifted by +14 days on 2026-11-29 because collection starts that day (see docs/decisions/ADR-007). Structure, partition lengths and targets are unchanged from the proposal. Needs Module Leader approval.",
+  "_comment": "Study window shifted by +14 days on 2026-11-29 because collection starts that day (see docs/decisions/ADR-007). Structure, partition lengths and targets are unchanged from the proposal. Module Leader approval reported 2026-11-29 (reference in ADR-007).",
   "start": "2026-11-30",
   "end": "2026-12-26",
   "train": [

@@ -1,6 +1,6 @@
 # ADR-008 – RC2 alternative target: ERA5 (0.25°) instead of ERA5-Land
 
-**Status:** accepted by the student 2026-11-29 – **Module Leader to be informed** (material change to robustness check RC2 in proposal Section 11.4) · **Date:** 2026-11-29
+**Status:** accepted – Module Leader (Sanjar Bekov) approval reported by the student on 2026-11-29 (material change to RC2, proposal Section 11.4); written approval reference: `<< date, route (email/LMS), message subject >>` · **Date:** 2026-11-29
 
 **Context.** Proposal Section 11.4 (RC2) uses ERA5-Land ET₀ as an alternative target. A live check of the Open-Meteo Historical Weather API on 2026-11-29 (Fergana, 40.38 N 71.78 E, 2026-11-20 … 2026-11-27, `hourly=et0_fao_evapotranspiration`) returned:
 

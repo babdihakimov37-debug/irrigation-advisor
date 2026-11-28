@@ -1,6 +1,6 @@
 # ADR-007 – Study window shifted by 14 days; collection on GitHub Actions
 
-**Status:** proposed – **needs written Module Leader approval** (`<< date, who >>`) · **Date:** 2026-11-29
+**Status:** accepted – Module Leader (Sanjar Bekov) approval reported by the student on 2026-11-29; written approval reference: `<< date, route (email/LMS), message subject >>` · **Date:** 2026-11-29
 
 **Context.** Collection could only start on 2026-11-29, so the approved window (16 Nov–12 Dec) cannot be met: hourly snapshots cannot be recreated afterwards, and back-filling would misrepresent them.
 
