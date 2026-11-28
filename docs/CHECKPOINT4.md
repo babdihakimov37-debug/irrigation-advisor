@@ -1,4 +1,4 @@
-# Checkpoint 4 – Integrated End-to-End System (LO4)
+# Checkpoint 4 – Integrated End-to-End System (LO1, LO2, LO5)
 
 Builds on [Checkpoint 3](CHECKPOINT3.md). `git checkout cp3` still works independently.
 

@@ -5,7 +5,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 echo "== commit under test =="; git rev-parse HEAD 2>/dev/null || echo "(not a git checkout)"
 [ -f .env ] || cp .env.example .env
-python -m venv .venv && . .venv/bin/activate
+[ -d .venv ] || python -m venv .venv
+if [ -f .venv/bin/activate ]; then . .venv/bin/activate; else . .venv/Scripts/activate; fi   # Linux/macOS or Windows (Git Bash)
 pip install -q -r requirements-dev.txt
 export CODE_VERSION="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
 echo "== 1. automated tests =="; python -m pytest -q
