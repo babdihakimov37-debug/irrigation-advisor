@@ -20,12 +20,12 @@ from .study import StudyConfig
 from .timeutil import floor_minute, local_date, utc_now
 from .validation import HOURLY_VARIABLES
 
-# model label -> variables requested. era5_land is the robustness-check target (RC2): ET0 and temperature only.
+# model label -> variables requested. era5 (ERA5 0.25°) is the robustness-check target (RC2; see ADR-008): ET0 and temperature only.
 MODEL_VARIABLES: dict[str, tuple[str, ...]] = {
     "best_match": HOURLY_VARIABLES,
-    "era5_land": ("temperature_2m", "et0_fao_evapotranspiration"),
+    "era5": ("temperature_2m", "et0_fao_evapotranspiration"),
 }
-DEFAULT_MODELS = ("best_match", "era5_land")
+DEFAULT_MODELS = ("best_match", "era5")
 
 
 def pending_dates(conn: psycopg.Connection, site_id: int, model: str, today_local: date,

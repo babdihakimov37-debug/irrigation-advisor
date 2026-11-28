@@ -35,7 +35,7 @@ jobs:
       - run: python -m irrigation init-db
       - name: collect forecast snapshots (all four sites)
         run: python -m irrigation collect --slot "$(date -u +%Y-%m-%dT%H):05:00+00:00"
-      - name: daily later-version retrieval (archive, best_match + era5_land)
+      - name: daily later-version retrieval (archive, best_match + era5)
         run: |
           if [ "$(date -u +%H)" = "07" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             python -m irrigation collect-archive

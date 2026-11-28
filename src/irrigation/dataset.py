@@ -1,7 +1,7 @@
 """Analysis dataset: leakage-safe features (stored snapshot before the cutoff) joined with the later archived value (target).
 
 Only data written by this project's own collector is used. The target y is the later-version ET0 of the target day
-(archive, best_match); y_era5 is the ERA5-Land value used by robustness check RC2.
+(archive, best_match); y_era5 is the ERA5 (0.25°) value used by robustness check RC2.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ SELECT s.name AS site, f.target_date AS date, f.horizon_code AS horizon, f.run_i
 FROM daily_features f
 JOIN sites s USING (site_id)
 LEFT JOIN later_estimates l ON l.site_id=f.site_id AND l.target_date=f.target_date AND l.source_model='best_match'
-LEFT JOIN later_estimates e ON e.site_id=f.site_id AND e.target_date=f.target_date AND e.source_model='era5_land'
+LEFT JOIN later_estimates e ON e.site_id=f.site_id AND e.target_date=f.target_date AND e.source_model='era5'
 WHERE f.horizon_code = %s
 ORDER BY s.name, f.target_date
 """

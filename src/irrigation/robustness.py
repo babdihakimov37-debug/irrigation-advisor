@@ -28,7 +28,7 @@ def rc1_horizon(df_h2: pd.DataFrame, sites, rf_params=None) -> dict:
 
 
 def rc2_era5(df: pd.DataFrame, sites, rf_params=None) -> dict:
-    """RC2: evaluate against the ERA5-Land ET0 as an alternative reference."""
+    """RC2: evaluate against the ERA5 (0.25°) ET0 as an alternative reference."""
     ready = df[df["model_ready"] & df["y_era5"].notna()]
     return {"n": int(len(ready)), "cv_metrics": _cv_table(ready, sites, "y_era5", rf_params=rf_params) if len(ready) else {}}
 

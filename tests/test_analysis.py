@@ -57,7 +57,7 @@ def test_analysis_runs_and_writes_reports(prepared, tmp_path):
     assert (tmp_path / "results.json").exists() and "Q2 temperature" in (tmp_path / "summary.md").read_text()
     assert len(r["figures"]) == 7 and all((tmp_path / "figures" / f).stat().st_size > 2000 for f in r["figures"])
     rb = r["robustness"]
-    assert rb["RC1_horizon_H2"]["n"] > 0 and rb["RC2_era5_land_target"]["n"] > 0 and "mask_20pct" in rb["RC3_missing_data"]
+    assert rb["RC1_horizon_H2"]["n"] > 0 and rb["RC2_era5_target"]["n"] > 0 and "mask_20pct" in rb["RC3_missing_data"]
     assert len(rb["rule_sensitivity"]) == 12
     assert json.loads((tmp_path / "results.json").read_text())["data_sha256"] == r["data_sha256"]
 

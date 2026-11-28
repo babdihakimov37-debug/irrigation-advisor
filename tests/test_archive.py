@@ -44,14 +44,14 @@ def test_complete_days_become_estimates_with_known_values(conn, settings):
     assert run["endpoint"] == "archive" and run["status"] == "ok" and "3 new" in run["note"]
 
 
-def test_era5_land_uses_only_et0_and_temperature(conn, settings):
+def test_era5_uses_only_et0_and_temperature(conn, settings):
     f = make_fetcher(archive_or_forecast_responder())
-    archive.collect_later(conn, settings, STUDY, NOW, models=("era5_land",), fetcher=f)
+    archive.collect_later(conn, settings, STUDY, NOW, models=("era5",), fetcher=f)
     assert set(f.calls[0]["hourly"].split(",")) == {"temperature_2m", "et0_fao_evapotranspiration"}
-    rows = later(conn, "era5_land")
+    rows = later(conn, "era5")
     assert len(rows) == 12 and rows[0]["precip_mm"] is None and rows[0]["et0_mm_day"] == pytest.approx(2.4)
     run = repository.get_run(conn, rows[0]["run_id"])
-    assert "ERA5" in run["attribution"] and run["model"] == "era5_land"
+    assert "ERA5" in run["attribution"] and run["model"] == "era5"
 
 
 def test_incomplete_recent_day_stays_pending_then_completes_next_day(conn, settings):

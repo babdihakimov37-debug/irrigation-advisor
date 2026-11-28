@@ -105,7 +105,7 @@ def build_synthetic_study(conn, settings, study: StudyConfig | None = None, last
         start = datetime.fromisoformat(params["start_date"]).replace(tzinfo=UTC)
         end = datetime.fromisoformat(params["end_date"]).replace(tzinfo=UTC) + timedelta(hours=23)
         hours = int((end - start).total_seconds() // 3600) + 1
-        scale = 0.95 if params.get("models") == "era5_land" else 1.0
+        scale = 0.95 if params.get("models") == "era5" else 1.0
         return 200, to_bytes(_payload(site, start, hours, variables, 0.0, None, scale))
 
     archive.collect_later(conn, settings, study, archive_now, fetcher=make_fetcher(responder))

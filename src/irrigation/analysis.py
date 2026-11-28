@@ -136,7 +136,7 @@ def run_analysis(conn: psycopg.Connection, settings: Settings, study: StudyConfi
     result["robustness"] = {
         "RC1_horizon_H2": R.rc1_horizon(load_dataset(conn, study, "H2", include_test=False)
                                         .pipe(lambda d: d[d["split"].isin(["train", "validation"])]), sites, best_rf),
-        "RC2_era5_land_target": R.rc2_era5(dev, sites, best_rf),
+        "RC2_era5_target": R.rc2_era5(dev, sites, best_rf),
         "RC3_missing_data": R.rc3_missing_data(dev, sites, reps=rc3_reps, seed=seed),
         "rule_sensitivity": R.rule_sensitivity(dev, params)}
 
