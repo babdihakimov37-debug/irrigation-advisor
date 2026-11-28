@@ -28,6 +28,14 @@ Each stage is a git tag (`git checkout cp1` … `cp4`) that runs independently.
 | Local API + dashboard, live preview, stored recommendations with provenance | `api.py`, `web/index.html` |
 | Automated tests (valid, invalid, boundary, duplicate, failure, persistence/provenance, rebuild) | `tests/` |
 
+## Collection without your computer (GitHub Actions)
+
+`.github/workflows/collect.yml` runs hourly (:05 UTC) on GitHub, collects the four sites from Open-Meteo (no key) and commits
+the raw responses to `data/raw/`. Enable Actions in the repository (Settings → Actions → allow; Workflow permissions →
+*Read and write*), push to the default branch, then run **Actions → collect → Run workflow** once. To analyse:
+`git pull && python -m irrigation rebuild && python -m irrigation report`. Do not rewrite or backdate this history.
+Study window: see `config/study.json` and [ADR-007](docs/decisions/ADR-007-study-window-shift-and-github-collection.md).
+
 ## Quick start A – fully automatic (Docker)
 
 ```bash

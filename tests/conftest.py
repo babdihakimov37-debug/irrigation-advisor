@@ -1,4 +1,8 @@
 import os
+from pathlib import Path
+
+# tests exercise the ORIGINAL study design (16 Nov-12 Dec); the live window in config/study.json may differ
+os.environ.setdefault("STUDY_CONFIG", str(Path(__file__).parent / "fixtures" / "study_original.json"))
 import uuid
 
 import psycopg

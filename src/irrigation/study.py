@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
 from .config import REPO_ROOT
 
-STUDY_FILE = REPO_ROOT / "config" / "study.json"
+STUDY_FILE = Path(os.environ.get("STUDY_CONFIG") or REPO_ROOT / "config" / "study.json")
 
 
 def _d(text: str) -> date:

@@ -1,0 +1,51 @@
+# Hourly data collection WITHOUT your own computer: GitHub runs the same collector, then commits the raw API responses
+# (data/raw/*.json.gz + manifest.jsonl). The database is rebuilt locally from these files:  python -m irrigation rebuild
+# Genuine timestamps: every commit is made at collection time by github-actions; never rewrite or backdate this history.
+name: collect
+on:
+  schedule:
+    - cron: "5 * * * *"        # hourly at :05 UTC (GitHub may delay a run by several minutes; the receipt time is stored)
+  workflow_dispatch: {}        # manual run button
+permissions:
+  contents: write
+concurrency:
+  group: collect
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: irrigation, POSTGRES_PASSWORD: irrigation_local_pw, POSTGRES_DB: irrigation }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U irrigation" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://irrigation:irrigation_local_pw@localhost:5432/irrigation
+      RAW_DIR: data/raw
+      CODE_VERSION: ${{ github.sha }}
+      REQUEST_DELAY_S: "1.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: pip install -e . --no-deps
+      - run: python -m irrigation init-db
+      - name: collect forecast snapshots (all four sites)
+        run: python -m irrigation collect --slot "$(date -u +%Y-%m-%dT%H):05:00+00:00"
+      - name: daily later-version retrieval (archive, best_match + era5_land)
+        run: |
+          if [ "$(date -u +%H)" = "07" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python -m irrigation collect-archive
+          fi
+      - name: commit the raw responses
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/raw
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git commit -m "data: raw Open-Meteo responses $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do git pull --rebase -q && git push && exit 0; sleep 5; done
+          exit 1
