@@ -361,7 +361,7 @@ def build_parser() -> argparse.ArgumentParser:
     ad.set_defaults(fn=cmd_advise)
     an = sub.add_parser("analyze", help="run the CP3 analysis (stops if data are insufficient)")
     an.add_argument("--out", default="reports")
-    an.add_argument("--final", action="store_true", help="evaluate the test partition (7-12 Dec) ONCE")
+    an.add_argument("--final", action="store_true", help="evaluate the test partition (config/study.json) ONCE")
     an.add_argument("--force-final", action="store_true", help="repeat the final evaluation (logged as forced)")
     an.set_defaults(fn=cmd_analyze)
     ex = sub.add_parser("export-snapshot", help="write a frozen CSV.gz snapshot with SHA256SUMS")

@@ -5,6 +5,8 @@ Only data written by this project's own collector is used. The target y is the l
 """
 from __future__ import annotations
 
+import math
+
 import pandas as pd
 import psycopg
 
@@ -53,12 +55,34 @@ def load_dataset(conn: psycopg.Connection, study: StudyConfig, horizon: str = "H
     return df.reset_index(drop=True)
 
 
-def sufficiency(df: pd.DataFrame, study: StudyConfig) -> dict:
-    """Is there enough of the planned data to analyse? (>= 96 usable site-days in total and >= 24 dates per site)."""
-    ready = df[df["model_ready"]] if len(df) else df
+def required_counts(study: StudyConfig, partitions: tuple[str, ...]) -> tuple[int, int, int]:
+    """Approved coverage target translated to the partitions being analysed (ADR-009).
+
+    The approved target (>= 24 of 27 dates per site, >= 96 of 108 site-days) is a *coverage* requirement over the
+    whole window. Development mode may only look at train + validation (19 planned dates, never the test dates),
+    so the same coverage share is applied to the planned dates of those partitions:
+    required = ceil(target / planned_dates_in_window x planned_dates_in_partitions).
+    Returns (planned dates in the partitions, required dates per site, required site-days in total)."""
+    n_window = len(study.target_dates)
+    planned = sum(1 for d in study.target_dates if study.split_of(d) in partitions)
+    per_site = math.ceil(study.min_dates_per_site * planned / n_window - 1e-9)
+    total = math.ceil(study.min_usable_site_days * planned / n_window - 1e-9)
+    return planned, per_site, total
+
+
+def sufficiency(df: pd.DataFrame, study: StudyConfig, partitions: tuple[str, ...] = ("train", "validation")) -> dict:
+    """Is there enough of the planned data to analyse the given partitions?
+
+    Thresholds are the approved coverage target scaled to the planned dates of `partitions` (see `required_counts`).
+    Only model-ready rows of those partitions count."""
+    planned, need_site, need_total = required_counts(study, partitions)
+    ready = df[df["model_ready"] & df["split"].isin(partitions)] if len(df) else df
     per_site = ready.groupby("site")["date"].nunique().to_dict() if len(ready) else {}
-    ok_total = len(ready) >= study.min_usable_site_days
-    ok_sites = bool(per_site) and all(v >= study.min_dates_per_site for v in per_site.values())
-    return {"usable_site_days": int(len(ready)), "required_total": study.min_usable_site_days,
-            "per_site_dates": {k: int(v) for k, v in per_site.items()}, "required_per_site": study.min_dates_per_site,
+    ok_total = len(ready) >= need_total
+    ok_sites = bool(per_site) and all(v >= need_site for v in per_site.values())
+    return {"partitions": list(partitions), "planned_dates": planned,
+            "usable_site_days": int(len(ready)), "required_total": need_total,
+            "per_site_dates": {k: int(v) for k, v in per_site.items()}, "required_per_site": need_site,
+            "approved_target": {"dates_per_site": study.min_dates_per_site, "site_days": study.min_usable_site_days,
+                                "window_dates": len(study.target_dates)},
             "sufficient": bool(ok_total and ok_sites)}

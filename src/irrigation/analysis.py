@@ -1,7 +1,7 @@
 """Checkpoint 3 orchestrator: EDA, Q2 hypothesis, baseline + 2 models, robustness, decision output.
 
 Gate: analysis refuses to run on less data than the approved plan (>= 96 usable site-days, >= 24 dates per site).
-The test partition (7-12 Dec) is never loaded unless final=True, and a final evaluation is logged and may be run once.
+The test partition (dates in config/study.json) is never loaded unless final=True, and a final evaluation is logged and may be run once.
 """
 from __future__ import annotations
 
@@ -81,7 +81,8 @@ def run_analysis(conn: psycopg.Connection, settings: Settings, study: StudyConfi
                  force_final: bool = False, make_figures: bool = True, rc3_reps: int = 200) -> dict:
     """Run the whole analysis. Raises InsufficientData / FinalAlreadyRun instead of producing misleading output."""
     df = load_dataset(conn, study, "H1", include_test=final)
-    suff = sufficiency(df[df["split"] != "test"], study)
+    # development: train + validation only (test dates are never loaded); final: all three partitions (ADR-009)
+    suff = sufficiency(df, study, ("train", "validation", "test") if final else ("train", "validation"))
     if not suff["sufficient"]:
         raise InsufficientData(f"not enough usable data for the approved analysis plan: {json.dumps(suff)}")
     sites = _sites(df)
@@ -109,7 +110,7 @@ def run_analysis(conn: psycopg.Connection, settings: Settings, study: StudyConfi
         if prior and not force_final:
             raise FinalAlreadyRun("the test partition was already evaluated once; use --force-final to repeat (it is logged)")
         if holdout.empty:
-            raise InsufficientData("the test partition (7-12 Dec) has no model-ready rows yet")
+            raise InsufficientData(f"the test partition ({study.test[0]}..{study.test[1]}) has no model-ready rows yet")
         train_fit = dev
     else:
         train_fit = train_part if len(train_part) else dev

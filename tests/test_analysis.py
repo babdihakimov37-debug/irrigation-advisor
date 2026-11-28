@@ -5,9 +5,9 @@ from datetime import datetime, timezone
 import numpy as np
 import pytest
 
-from irrigation import advise, export, features, models as M, robustness as R
+from irrigation import advise, analysis as analysis_mod, export, features, models as M, robustness as R
 from irrigation.analysis import FinalAlreadyRun, InsufficientData, run_analysis
-from irrigation.dataset import load_dataset, sufficiency
+from irrigation.dataset import load_dataset, required_counts, sufficiency
 from irrigation.study import load_study
 
 UTC = timezone.utc
@@ -39,10 +39,32 @@ def test_dataset_is_ready_and_sufficient(prepared):
     assert not df[df["split"] == "embargo"]["model_ready"].any()
 
 
-def test_insufficient_data_is_refused_with_the_real_thresholds(prepared, tmp_path):
+def test_required_counts_translate_the_approved_target_to_each_mode():
+    study = load_study()                                   # approved plan: 27 dates, >= 24 per site, >= 96 site-days
+    assert len(study.target_dates) == 27
+    assert required_counts(study, ("train", "validation")) == (19, 17, 68)            # development: 19 planned dates
+    assert required_counts(study, ("train", "validation", "test")) == (25, 23, 89)    # final: embargo days excluded
+
+
+def test_real_thresholds_are_reachable_in_development_mode(prepared):
+    # Defect (ADR-009): the gate used the whole-window target (96 / 24) on train + validation only, where at most
+    # 19 dates x 4 sites = 76 site-days exist, so the real analysis could never run.
+    conn, _, _ = prepared
+    df = load_dataset(conn, load_study())
+    s = sufficiency(df, load_study())
+    assert s["sufficient"], s
+    assert s["required_total"] <= s["planned_dates"] * 4
+
+
+def test_insufficient_data_is_refused_with_the_real_thresholds(prepared, tmp_path, monkeypatch):
     conn, settings, _ = prepared
+    real = load_study()
+    df = load_dataset(conn, real)
+    only_train = df[df["date"] < real.validation[0]]       # 15 of 19 planned dates -> below the 17 required per site
+    assert not sufficiency(only_train, real)["sufficient"]
+    monkeypatch.setattr(analysis_mod, "load_dataset", lambda *a, **k: only_train.copy())
     with pytest.raises(InsufficientData, match="not enough usable data"):
-        run_analysis(conn, settings, load_study(), tmp_path)          # real plan needs >= 96 site-days and >= 24 dates/site
+        run_analysis(conn, settings, real, tmp_path)
 
 
 def test_analysis_runs_and_writes_reports(prepared, tmp_path):

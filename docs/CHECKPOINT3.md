@@ -1,4 +1,4 @@
-# Checkpoint 3 – Analysis and Decision Support (LO3)
+# Checkpoint 3 – Analysis and Decision Support (LO5)
 
 Builds on [Checkpoint 2](CHECKPOINT2.md). `git checkout cp2` still works independently.
 **Data rule:** every result comes from this project's own collector (tables written by `collect`, `collect-archive`).
@@ -29,12 +29,12 @@ recommendation (with the numbers behind it) for every site-day**.
 | # | Criterion | Verified by |
 |---|---|---|
 | AC1 | No feature row uses a snapshot received after its cutoff; the database refuses such a row; rows are not built before the cutoff passes | `tests/test_features.py` (T6) |
-| AC2 | Chronological split train 16–30 Nov, embargo 1 & 6 Dec, validation 2–5 Dec, test 7–12 Dec; overlaps/missing embargo rejected; the test partition is not even loaded in development mode | `tests/test_split.py` (T7) |
+| AC2 | Chronological split (approved structure; dates from `config/study.json`, shifted +14 days by ADR-007: train 30 Nov–14 Dec, embargo 15 & 20 Dec, validation 16–19 Dec, test 21–26 Dec; the tests use the original window 16 Nov–12 Dec); overlaps/missing embargo rejected; the test partition is not even loaded in development mode | `tests/test_split.py` (T7) |
 | AC3 | Rules give the specified class at every boundary (Dr1 = RAW, = 0.70·RAW, rain 4.99 vs 5.0 mm, cap at TAW); unreliable inputs always go to REVIEW with the right reason | `tests/test_rules.py` (T8, T9) |
 | AC4 | The hypothesis test uses a date-block bootstrap, is one-sided, never gives p = 0, rejects a true effect and does not reject a null effect; block CI is wider than i.i.d. CI under autocorrelation | `tests/test_stats.py` (T10) |
 | AC5 | Baseline (persistence) + Linear Regression + Random Forest + provider forecast; forward-chaining CV with embargo; RF tuned only on CV folds | `tests/test_analysis.py` |
 | AC6 | Robustness RC1 (H2), RC2 (ERA5 target, ADR-008), RC3 (5/10/20 % masking, 200 reps), rule-parameter sensitivity, high-temperature error analysis | `test_analysis_runs_and_writes_reports` |
-| AC7 | Analysis refuses to run on less than the approved data (≥ 96 usable site-days, ≥ 24 dates per site) | `test_insufficient_data_is_refused_with_the_real_thresholds` |
+| AC7 | Analysis refuses to run on less than the approved coverage (24/27 dates per site, 96/108 site-days), scaled to the analysed partitions: development ≥ 17 dates/site and ≥ 68 site-days, final ≥ 23 and ≥ 89 (ADR-009 fixed a gate that could never pass) | `test_insufficient_data_is_refused_with_the_real_thresholds`, `test_real_thresholds_are_reachable_in_development_mode`, `test_required_counts_translate_the_approved_target_to_each_mode` |
 | AC8 | Test partition evaluated once and logged; repeating needs `--force-final` and is logged as forced; development mode stores no test predictions | `test_final_test_is_evaluated_once_and_logged` |
 | AC9 | Same data → same hash and identical numbers | `test_the_analysis_is_reproducible` |
 | AC10 | Recommendations stored once per (site, date, horizon, ruleset, basis), immutable, with their inputs | `test_recommendations_are_stored_once_and_immutable` |
