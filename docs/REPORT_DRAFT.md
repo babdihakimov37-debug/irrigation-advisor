@@ -43,7 +43,8 @@ Contents page follows.
 
 ## Report Section 2: Data Collection System, Database, Pipeline and Feature Engineering (≈ 750 words, 4 marks)
 
-* Collection: hourly at :05 UTC by GitHub Actions (`.github/workflows/collect.yml`) and locally (`scheduler.py`);
+* Collection: hourly slot HH:05 UTC by GitHub Actions (`.github/workflows/collect.yml`, three triggers per hour with a
+  manifest-based duplicate guard because GitHub drops scheduled runs, ADR-010) and locally (`scheduler.py`);
   Open-Meteo Forecast API, no key, CC BY 4.0, fair use (≈ 100 calls/day). Evidence that data are your own:
   `data/raw/manifest.jsonl` (receipt time, URL, SHA-256, code version) and bot commits timestamped at collection.
   Minimum target O1: ≥ 96 usable site-days. Result: `<< from irrigation report >>`.

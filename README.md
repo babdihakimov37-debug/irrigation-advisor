@@ -32,7 +32,8 @@ Evidence: [checkpoint evidence register](docs/EVIDENCE_REGISTER.md) · [decision
 
 ## Collection without your computer (GitHub Actions)
 
-`.github/workflows/collect.yml` runs hourly (:05 UTC) on GitHub, collects the four sites from Open-Meteo (no key) and commits
+`.github/workflows/collect.yml` runs hourly (slot :05 UTC; triggered at :05/:25/:45 because GitHub drops scheduled runs, the
+first run collects and the others skip, [ADR-010](docs/decisions/ADR-010-redundant-collection-triggers.md)) on GitHub, collects the four sites from Open-Meteo (no key) and commits
 the raw responses to `data/raw/`. Enable Actions in the repository (Settings → Actions → allow; Workflow permissions →
 *Read and write*), push to the default branch, then run **Actions → collect → Run workflow** once. To analyse:
 `git pull && python -m irrigation rebuild && python -m irrigation report`. Do not rewrite or backdate this history.

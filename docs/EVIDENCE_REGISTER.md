@@ -19,6 +19,7 @@ Do not move or recreate tags.
 | 2026-11-29 | `241c015`, ADR-008 | RC2 target ERA5 instead of ERA5-Land (archive returns no ET₀ for `era5_land`) | live API counts in ADR-008; 162 tests passed |
 | 2026-11-29 | `591b822` | DB session pinned to UTC (Windows server in Asia/Tashkent displayed wrong times) | 162 tests passed |
 | 2026-11-29 | this commit, ADR-009 | Data-sufficiency gate scaled to analysed partitions (old gate could never pass with real data); CP3/CP4 LO labels corrected | 3 new tests in `tests/test_analysis.py`; full suite |
+| 2026-11-29 | this commit, ADR-010 | Collection triggered 3×/hour with a duplicate guard (`irrigation.ciplan`), because GitHub started only 2 of ~17 hourly runs | 8 tests in `tests/test_ciplan.py`; full suite; Actions runs after the push |
 
 ## Evidence chains (requirement → issue → commit → verification → closure)
 

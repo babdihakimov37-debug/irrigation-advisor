@@ -1,11 +1,22 @@
 # Hourly data collection WITHOUT your own computer: GitHub runs the same collector, then commits the raw API responses
 # (data/raw/*.json.gz + manifest.jsonl). The database is rebuilt locally from these files:  python -m irrigation rebuild
 # Genuine timestamps: every commit is made at collection time by github-actions; never rewrite or backdate this history.
+#
+# GitHub delays and often drops scheduled runs (observed 2026-11-28/29: 2 of ~17 hourly runs started), so the
+# workflow is triggered three times per hour and may also be started from outside (workflow_dispatch). Every run first
+# asks `python -m irrigation.ciplan` whether the current slot (HH:05 UTC) is already in the committed manifest; if it is,
+# the run stops after a few seconds and commits nothing, so each hourly slot is stored at most once per site.
+# See docs/decisions/ADR-010-redundant-collection-triggers.md.
 name: collect
 on:
   schedule:
-    - cron: "5 * * * *"        # hourly at :05 UTC (GitHub may delay a run by several minutes; the receipt time is stored)
-  workflow_dispatch: {}        # manual run button
+    - cron: "5,25,45 * * * *"  # 3 chances per hour; the first run that executes collects the slot, later ones skip
+  workflow_dispatch:
+    inputs:
+      archive:
+        description: "also run the daily later-version (archive) retrieval now"
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -14,33 +25,46 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:16
-        env: { POSTGRES_USER: irrigation, POSTGRES_PASSWORD: irrigation_local_pw, POSTGRES_DB: irrigation }
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U irrigation" --health-interval 5s --health-timeout 3s --health-retries 20
+    timeout-minutes: 15
     env:
       DATABASE_URL: postgresql://irrigation:irrigation_local_pw@localhost:5432/irrigation
       RAW_DIR: data/raw
-      CODE_VERSION: ${{ github.sha }}
       REQUEST_DELAY_S: "1.0"
     steps:
+      # latest default branch, not the trigger commit: a run queued behind another one must see that run's data
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with: { python-version: "3.12", cache: pip }
-      - run: pip install -r requirements.txt
-      - run: pip install -e . --no-deps
-      - run: python -m irrigation init-db
-      - name: collect forecast snapshots (all four sites)
-        run: python -m irrigation collect --slot "$(date -u +%Y-%m-%dT%H):05:00+00:00"
-      - name: daily later-version retrieval (archive, best_match + era5)
+        with: { ref: "${{ github.event.repository.default_branch }}" }
+      - name: plan (what does this slot still need?)
+        id: plan
+        env: { FORCE_ARCHIVE: "${{ inputs.archive }}", PYTHONPATH: src }
+        run: python3 -m irrigation.ciplan
+      - name: start PostgreSQL 16
+        if: steps.plan.outputs.run == 'true'
         run: |
-          if [ "$(date -u +%H)" = "07" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            python -m irrigation collect-archive
-          fi
+          docker run -d --name pg -p 5432:5432 -e POSTGRES_USER=irrigation -e POSTGRES_PASSWORD=irrigation_local_pw \
+            -e POSTGRES_DB=irrigation postgres:16
+          echo "CODE_VERSION=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v7
+        if: steps.plan.outputs.run == 'true'
+        with: { python-version: "3.12", cache: pip }
+      - name: install
+        if: steps.plan.outputs.run == 'true'
+        run: pip install -r requirements.txt && pip install -e . --no-deps
+      - name: wait for PostgreSQL, create tables
+        if: steps.plan.outputs.run == 'true'
+        run: |
+          for i in $(seq 1 60); do docker exec pg pg_isready -U irrigation -q && break; sleep 1; done
+          python -m irrigation init-db
+      - name: collect forecast snapshots (sites missing for this slot)
+        if: steps.plan.outputs.forecast == 'true'
+        run: |
+          args=""; for s in ${{ steps.plan.outputs.sites }}; do args="$args --site $s"; done
+          python -m irrigation collect --slot "${{ steps.plan.outputs.slot }}" $args
+      - name: daily later-version retrieval (archive, best_match + era5; once per UTC day from 07:00Z)
+        if: steps.plan.outputs.run == 'true' && steps.plan.outputs.archive == 'true'
+        run: python -m irrigation collect-archive
       - name: commit the raw responses
+        if: steps.plan.outputs.run == 'true' && !cancelled()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
