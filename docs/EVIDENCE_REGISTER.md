@@ -24,10 +24,15 @@ Do not move or recreate tags.
 ## Evidence chains (requirement → issue → commit → verification → closure)
 
 At least four are required. Open the GitHub issues when the work starts and link commits with `#n`.
+Issues are never created after the fact. Work items for CP1–CP4 were tracked in `docs/issues/*.md`; their evidence is
+the stage tags, commits, ADRs and tests. GitHub issues #1–#4 were opened on 2026-11-29 for the work still ahead
+(#4: final report and submission checklist).
 
 | # | Requirement / defect / decision | Issue | Implementation | Verification | Closure |
 |---|---|---|---|---|---|
-| 1 | Defect: sufficiency gate unreachable (ADR-009) | `<< #n >>` | ADR-009 commit | `test_real_thresholds_are_reachable_in_development_mode` | `<< closed date >>` |
-| 2 | RC2 target change (ADR-008) | `<< #n >>` | `241c015` | `tests/test_archive.py`, `test_rebuild.py` | `<< >>` |
-| 3 | CP3 analysis on collected data | `<< #n >>` | `<< commit adding reports/ >>` | `reports/results.json` hash | `<< >>` |
-| 4 | Final test evaluated once | `<< #n >>` | `<< commit >>` | `evaluation_log` row | `<< >>` |
+| 1 | Defect: sufficiency gate unreachable (ADR-009) | none (recorded in ADR-009; no issue created afterwards) | `94e39a8` | `test_real_thresholds_are_reachable_in_development_mode` (fails on the old code) | 2026-11-29 |
+| 2 | RC2 target change (ADR-008) | none (recorded in ADR-008; no issue created afterwards) | `241c015` | `tests/test_archive.py`, `test_rebuild.py` | 2026-11-29 (approval ref `<< >>`) |
+| 3 | CP3 analysis on collected data | [#2](https://github.com/babdihakimov37-debug/irrigation-advisor/issues/2) (opened 2026-11-29) | `<< commit adding reports/ >>` | `reports/results.json` hash | `<< >>` |
+| 4 | Final test evaluated once | [#3](https://github.com/babdihakimov37-debug/irrigation-advisor/issues/3) (opened 2026-11-29) | `<< commit >>` | `evaluation_log` row | `<< >>` |
+| 5 | Reliability: GitHub dropped scheduled runs (ADR-010) | none (found and fixed the same day; recorded in ADR-010) | `bbec07d` | `tests/test_ciplan.py`; live runs 46277469786 (collected) and 46277578750 (skipped) | 2026-11-29 |
+| 6 | Study-window collection meets O1 | [#1](https://github.com/babdihakimov37-debug/irrigation-advisor/issues/1) (opened 2026-11-29) | GitHub Actions `collect` + external trigger | final `irrigation report` in `docs/evidence/` | `<< after 26 Dec >>` |

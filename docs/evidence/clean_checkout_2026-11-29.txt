@@ -1,0 +1,22 @@
+clean checkout reproduction
+date (UTC) : 2026-11-29T16:05:02Z
+host       : Windows 11, Git Bash, PostgreSQL 16 (local service)
+$ git clone https://github.com/babdihakimov37-debug/irrigation-advisor clean
+commit     : 2a05352b560bd0a148641026055ab1a0bdf78848
+$ python -m venv .venv && pip install -r requirements-dev.txt
+Python 3.12.10
+
+$ python -m pytest -q
+
+172 passed, 1 warning in 510.82s (0:08:30)
+$ python -m irrigation rebuild   (into a fresh schema of the local PostgreSQL)
+sites inserted now: 4 (4 study sites expected in total)
+replayed 24 stored responses, 4 already present, 0 skipped
+hourly_forecasts  rows=2304     md5=7d37d48df13385f897f8e8595f0509c1
+hourly_archive    rows=0        md5=d41d8cd98f00b204e9800998ecf8427e
+later_estimates   rows=0        md5=d41d8cd98f00b204e9800998ecf8427e
+$ python -m irrigation checksum   (main local database at the same commit)
+hourly_forecasts  rows=2304     md5=7d37d48df13385f897f8e8595f0509c1
+hourly_archive    rows=0        md5=d41d8cd98f00b204e9800998ecf8427e
+later_estimates   rows=0        md5=d41d8cd98f00b204e9800998ecf8427e
+result     : identical row counts and md5 checksums → the database is fully reproducible from data/raw
