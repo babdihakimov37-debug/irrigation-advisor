@@ -47,3 +47,10 @@ option A: an external hourly POST to
 `https://api.github.com/repos/<owner>/<repo>/actions/workflows/collect.yml/dispatches` with body `{"ref":"main"}`
 and a fine-grained token limited to this repository with *Actions: read and write*. The guard makes this safe to
 combine with the schedule.
+
+**Update 2026-12-01 (option A, local variant).** From 29 Nov 22:12Z to 1 Dec 19:10Z GitHub started the schedule only
+4 times (about 4 of 45 hourly slots), so the three cron triggers were not enough. A Windows scheduled task on the
+student's PC ("irrigation-advisor collect dispatch", hourly at :07) now calls `gh workflow run collect`. It only
+*triggers* the Actions workflow; the data are still collected and committed by GitHub Actions, so there is still a
+single writer of `manifest.jsonl` (option C stays rejected). The `ciplan` guard skips slots already stored. Limitation:
+it fires only while the PC is on. The cloud variant (cron-job.org with a fine-grained token) remains the fallback.
