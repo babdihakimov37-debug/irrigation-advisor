@@ -4,89 +4,238 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Irrigation advisor</title>
+<!-- ADR-006: one static file, no external scripts, fonts or images; every API value is escaped before insertion. -->
 <style>
-  :root { --bg:#f6f7f4; --fg:#1d2420; --muted:#5b6660; --card:#fff; --line:#dfe3dc; --accent:#1b6ca8;
-          --go:#b3261e; --wait:#1b7a4b; --review:#8a6100; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#141815; --fg:#e8ece6; --muted:#9aa59d; --card:#1c211d; --line:#2c342e;
-          --accent:#6db3e8; --go:#ff8a80; --wait:#6fd3a0; --review:#f0c060; } }
-  * { box-sizing:border-box; }
-  body { margin:0; font:16px/1.5 system-ui,sans-serif; background:var(--bg); color:var(--fg); }
-  header, main { max-width:980px; margin:0 auto; padding:16px; }
-  h1 { font-size:1.4rem; margin:0 0 4px; } h2 { font-size:1.05rem; margin:0 0 8px; }
-  .muted { color:var(--muted); font-size:.9rem; }
-  .grid { display:grid; gap:12px; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:12px; }
-  .grid .card { margin:0; }
-  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-weight:600; font-size:.8rem; border:1px solid currentColor; }
-  .CONSIDER { color:var(--go); } .POSTPONE { color:var(--wait); } .REVIEW { color:var(--review); }
-  table { border-collapse:collapse; width:100%; font-size:.92rem; } th,td { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); }
-  button, select, input { font:inherit; padding:6px 10px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); }
-  button { cursor:pointer; border-color:var(--accent); color:var(--accent); } button:focus-visible, select:focus-visible, input:focus-visible { outline:2px solid var(--accent); }
-  form { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); align-items:end; }
-  label { display:grid; gap:2px; font-size:.85rem; color:var(--muted); }
-  .err { color:var(--go); }
+  :root { --bg:#ffffff; --fg:#0f1a14; --muted:#5a665f; --soft:#f2f5f1; --line:#dde3dc;
+          --water:#0b5cad; --waterSoft:#e3eefa; --land:#efe4c4; --landEdge:#c4ad6e;
+          --consider:#0b5cad; --postpone:#2f7d4f; --review:#b06d00; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0c110e; --fg:#e7ede8; --muted:#97a39b; --soft:#141b17; --line:#26302a;
+            --water:#5ea4ef; --waterSoft:#132233; --land:#2a2718; --landEdge:#5f5530;
+            --consider:#5ea4ef; --postpone:#6fcf97; --review:#f0b44c; --bad:#ff8a80; } }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--fg); overflow-x:clip; }
+  .wrap { max-width:1200px; margin:0 auto; padding:0 max(4vw,16px); }
+  header { background:var(--water); color:#fff; padding:28px 0 24px; }
+  @media (prefers-color-scheme: dark) { header { background:#0a2a4d; } }
+  .head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:16px 32px; align-items:end; }
+  h1 { font-size:clamp(28px,4vw,42px); line-height:1.05; letter-spacing:-.02em; margin:0; font-weight:750; }
+  .sub { margin:8px 0 0; opacity:.85; max-width:62ch; font-size:15px; }
+  .sub a { color:#fff; }
+  .stats { display:flex; flex-wrap:wrap; gap:8px 28px; }
+  .stat b { display:block; font-size:26px; line-height:1.1; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .stat span { font-size:13px; opacity:.85; }
+  .stat.warn b { color:#ffd27a; }
+  h2 { font-size:20px; letter-spacing:-.01em; margin:0; }
+  .sec { padding:28px 0; border-bottom:1px solid var(--line); }
+  .sechead { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .muted { color:var(--muted); font-size:14px; }
+  .first { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:24px; align-items:stretch; }
+  @media (max-width:860px) { .first { grid-template-columns:minmax(0,1fr); } }
+  .map { position:relative; aspect-ratio:3/2; min-height:240px; background:var(--waterSoft); border-radius:6px; overflow:hidden; }
+  .map svg { position:absolute; inset:0; width:100%; height:100%; }
+  .map .land { fill:var(--land); stroke:var(--landEdge); stroke-width:1.5; stroke-linejoin:round; }
+  .map .river { fill:none; stroke:var(--water); stroke-opacity:.55; stroke-width:2.5; stroke-linecap:round; }
+  .map text { font:13px system-ui,sans-serif; fill:var(--muted); paint-order:stroke; stroke:var(--land); stroke-width:4px; stroke-linejoin:round; }
+  .map text.site { font-weight:650; font-size:15px; fill:var(--fg); }
+  .map text.rv { font-style:italic; fill:var(--water); stroke:var(--waterSoft); }
+  .map .ring { fill:none; stroke-width:2; stroke-opacity:.35; stroke:var(--muted); }
+  .map .pin { fill:var(--muted); stroke:var(--land); stroke-width:3; }
+  .pin.CONSIDER, .ring.CONSIDER { fill:var(--consider); stroke:var(--consider); } .pin.POSTPONE, .ring.POSTPONE { fill:var(--postpone); stroke:var(--postpone); } .pin.REVIEW, .ring.REVIEW { fill:var(--review); stroke:var(--review); }
+  .map .pin { stroke:var(--land); } .map .ring { fill:none; }
+  .legend { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:13px; color:var(--muted); margin-top:8px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:0; }
+  .sites { display:grid; gap:10px; align-content:start; }
+  .site { border:1px solid var(--line); border-left:5px solid var(--muted); border-radius:6px; padding:12px 14px; background:var(--bg); }
+  .site.CONSIDER { border-left-color:var(--consider); } .site.POSTPONE { border-left-color:var(--postpone); } .site.REVIEW { border-left-color:var(--review); }
+  .site .top { display:flex; justify-content:space-between; gap:12px; align-items:baseline; flex-wrap:wrap; }
+  .site .nm { font-weight:650; font-size:17px; }
+  .verdict { font-weight:750; font-size:15px; letter-spacing:.01em; white-space:nowrap; }
+  .CONSIDER > .verdict, .verdict.CONSIDER { color:var(--consider); } .verdict.POSTPONE { color:var(--postpone); } .verdict.REVIEW { color:var(--review); }
+  .meter { position:relative; height:8px; background:var(--soft); border-radius:4px; margin:10px 0 4px; overflow:hidden; }
+  .meter i { position:absolute; inset:0 auto 0 0; background:var(--muted); border-radius:4px; }
+  .site.CONSIDER .meter i, #pvOut .meter.CONSIDER i { background:var(--consider); } .site.POSTPONE .meter i, #pvOut .meter.POSTPONE i { background:var(--postpone); } .site.REVIEW .meter i, #pvOut .meter.REVIEW i { background:var(--review); }
+  .meter b { position:absolute; top:-2px; bottom:-2px; width:2px; background:var(--fg); left:66.67%; }
+  .small { font-size:13px; color:var(--muted); }
+  .badge { display:inline-block; padding:1px 9px; border-radius:999px; font-weight:650; font-size:13px; color:#fff; background:var(--muted); white-space:nowrap; }
+  .badge.CONSIDER { background:var(--consider); } .badge.POSTPONE { background:var(--postpone); } .badge.REVIEW { background:var(--review); }
+  @media (prefers-color-scheme: dark) { .badge { color:#0c110e; } }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); }
+  th { font-size:13px; font-weight:600; color:var(--muted); }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  button, select, input { font:inherit; font-size:16px; padding:8px 12px; border-radius:6px; border:1px solid var(--line); background:var(--bg); color:var(--fg); min-height:40px; }
+  button { cursor:pointer; background:var(--water); border-color:var(--water); color:#fff; font-weight:600; }
+  button.ghost { background:transparent; color:var(--water); }
+  header button.ghost { color:#fff; border-color:rgba(255,255,255,.6); }
+  button:hover { filter:brightness(1.08); } button:disabled { opacity:.6; cursor:wait; }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline:3px solid var(--water); outline-offset:2px; }
+  .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:24px 40px; }
+  @media (max-width:860px) { .two { grid-template-columns:minmax(0,1fr); } }
+  form { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr)); align-items:end; }
+  label { display:grid; gap:4px; font-size:13px; color:var(--muted); }
+  #pvOut { margin-top:14px; padding:14px; background:var(--soft); border-radius:6px; min-height:64px; }
+  .figs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .fig { background:var(--soft); border-radius:6px; padding:12px 14px; }
+  .fig b { display:block; font-size:24px; font-variant-numeric:tabular-nums; }
+  .fig span { font-size:13px; color:var(--muted); }
+  .params { display:grid; grid-template-columns:repeat(auto-fit,minmax(8em,1fr)); gap:10px 20px; margin:0; }
+  .params div { border-top:2px solid var(--line); padding-top:6px; }
+  .params dt { font-size:13px; color:var(--muted); } .params dd { margin:0; font-weight:650; font-variant-numeric:tabular-nums; }
+  .err { color:var(--bad); }
+  footer { padding:20px 0 32px; }
+  @media (max-width:600px) { .head { grid-template-columns:minmax(0,1fr); } table { font-size:13px; } th, td { padding:6px 4px; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Weather-based irrigation advisor</h1>
-  <div class="muted">Decision support from Open-Meteo data (CC BY 4.0, open-meteo.com). Not agronomic advice; assumptions in <a href="#rules">rules v1</a>.</div>
+  <div class="wrap head">
+    <div>
+      <h1>Weather-based irrigation advisor</h1>
+      <p class="sub">Should the wheat be watered tomorrow? One clear answer for each of four farming regions in Uzbekistan, worked out from Open-Meteo weather and soil forecasts (CC BY 4.0, open-meteo.com), with the numbers behind every call. Decision support, not agronomic advice: see <a href="#rules">how it works</a>.</p>
+    </div>
+    <div class="stats" id="stats" aria-live="polite"></div>
+  </div>
 </header>
-<main>
-  <section class="card"><h2>Tomorrow, from the newest stored forecast <button id="refresh">Refresh</button> <button id="collect">Collect now</button></h2>
-    <div id="live" class="grid" aria-live="polite"></div><div id="liveMsg" class="muted"></div></section>
-  <section class="card"><h2>Stored recommendations <select id="basis"><option value="forecast">forecast basis</option><option value="later_version">later-version basis</option></select></h2>
-    <div id="stored"></div></section>
-  <section class="card"><h2>What if? (rule preview)</h2>
-    <form id="pv"><label>ET0 mm/day<input name="et0" type="number" step="0.1" min="0" value="3.0" required></label>
-      <label>Rain mm<input name="rain" type="number" step="0.1" min="0" value="0" required></label>
-      <label>Soil 0–7 cm<input name="s1" type="number" step="0.01" min="0" max="1" value="0.18" required></label>
-      <label>Soil 7–28 cm<input name="s2" type="number" step="0.01" min="0" max="1" value="0.18" required></label>
-      <label>Soil 28–100 cm<input name="s3" type="number" step="0.01" min="0" max="1" value="0.18" required></label>
-      <button>Evaluate</button></form><div id="pvOut" class="muted"></div></section>
-  <section class="card"><h2>Data quality and agreement</h2><div id="quality" class="muted"></div></section>
-  <section class="card" id="rules"><h2>Rules v1</h2><div id="ruleset" class="muted"></div></section>
+<main class="wrap">
+  <section class="sec" id="sites">
+    <div class="sechead"><h2>Water tomorrow?</h2>
+      <div><button id="refresh" class="ghost">Refresh</button> <button id="collect">Collect now</button></div></div>
+    <div class="first">
+      <div>
+        <div id="map" class="map" role="img" aria-label="Map of Uzbekistan with the study sites, coloured by tomorrow's advice"></div>
+        <div class="legend"><span><i style="background:var(--consider)"></i>Water</span><span><i style="background:var(--postpone)"></i>Wait</span><span><i style="background:var(--review)"></i>Check data first</span><span>Exact site coordinates; country outline simplified</span></div>
+      </div>
+      <div>
+        <div id="live" class="sites" aria-live="polite"></div>
+        <div id="liveMsg" class="small"></div>
+        <p class="small">The bar shows how dry the root zone will be tomorrow. Past the black line (RAW, the water the crop can take up easily) the wheat starts to suffer, so watering is worth considering.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sechead"><h2>Advice history</h2>
+      <select id="basis" aria-label="Basis"><option value="forecast">From the forecast</option><option value="later_version">From corrected data</option></select></div>
+    <div id="stored" class="scroll"></div>
+  </section>
+
+  <section class="sec two">
+    <div>
+      <h2>Try your own numbers</h2>
+      <p class="muted">Change the weather and soil values to see what the same rule would decide. Nothing is saved.</p>
+      <form id="pv"><label>Evaporation demand, ET0 mm/day<input name="et0" type="number" step="0.1" min="0" value="3.0" required></label>
+        <label>Rain tomorrow, mm<input name="rain" type="number" step="0.1" min="0" value="0" required></label>
+        <label>Soil water 0–7 cm, m³/m³<input name="s1" type="number" step="0.01" min="0" max="1" value="0.18" required></label>
+        <label>Soil water 7–28 cm<input name="s2" type="number" step="0.01" min="0" max="1" value="0.18" required></label>
+        <label>Soil water 28–100 cm<input name="s3" type="number" step="0.01" min="0" max="1" value="0.18" required></label>
+        <button>Show the decision</button></form>
+      <div id="pvOut" class="muted">The decision and its numbers appear here.</div>
+    </div>
+    <div>
+      <h2>Can the data be trusted?</h2>
+      <p class="muted">Enough clean data is needed before any result counts. The last figure shows how often forecast-based advice matches advice from the later, corrected weather.</p>
+      <div id="quality" class="figs"></div>
+      <div id="qualityNote" class="small" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="rules"><h2>How the advice is worked out</h2>
+    <p class="muted">Rules v1 use the FAO-56 soil water balance: tomorrow's depletion = today's depletion + crop water use (Kc × ET0) − rain. If depletion passes RAW, watering is advised. The values below assume early-stage winter wheat on loam; replace them with field measurements before real use.</p>
+    <div id="ruleset"></div></section>
 </main>
+<footer class="wrap small">Local tool on 127.0.0.1 · data: Open-Meteo (CC BY 4.0) · API documentation at <a href="/docs">/docs</a></footer>
 <script>
 const $ = id => document.getElementById(id);
 const cls = r => r.startsWith("CONSIDER") ? "CONSIDER" : r.startsWith("POSTPONE") ? "POSTPONE" : "REVIEW";
 const n = (v, d=1) => v == null ? "–" : Number(v).toFixed(d);
 async function api(path, opts) { const r = await fetch(path, opts); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || r.statusText); return j; }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+const LABEL = { CONSIDER: "Water", POSTPONE: "Wait", REVIEW: "Check data" };
 function badge(r) { return `<span class="badge ${cls(r)}">${esc(r)}</span>`; }
+// depletion meter: RAW sits at 2/3 of the track, so the bar shows Dr up to 1.5 × RAW
+function meter(dr, raw, c) { if (dr == null || !raw) return ""; const w = Math.max(0, Math.min(100, 100 * dr / (1.5 * raw)));
+  return `<div class="meter ${c}" role="img" aria-label="depletion ${n(dr)} of RAW ${n(raw)} mm"><i style="width:${w.toFixed(1)}%"></i><b></b></div>`; }
+function ago(iso) { const h = (Date.now() - Date.parse(iso)) / 36e5; return h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} d`; }
+
+// Schematic outline of Uzbekistan and the Amu Darya / Syr Darya as [lon, lat]; for orientation only, not survey-grade.
+const UZ = [[56.0,41.3],[56.0,45.0],[58.6,45.6],[59.4,45.3],[61.1,44.3],[62.0,43.5],[64.9,43.7],[65.8,42.9],[66.1,42.9],[66.0,42.0],[66.6,41.9],[67.9,41.1],[68.6,40.6],[69.1,41.4],[70.4,42.0],[71.0,42.3],[70.9,41.9],[71.4,41.4],[72.0,41.5],[73.1,40.8],[72.4,40.4],[71.0,40.2],[70.4,40.8],[69.3,40.7],[68.6,40.1],[68.9,39.5],[67.4,39.5],[67.8,38.9],[68.3,38.0],[67.8,37.2],[67.3,37.2],[66.5,37.4],[66.6,38.0],[65.6,38.6],[64.2,39.0],[63.5,39.4],[62.4,40.0],[61.9,41.1],[60.5,41.2],[60.0,42.2],[58.6,42.7],[58.1,42.5],[57.0,41.3]];
+const RIVERS = [[[67.3,37.2],[66.5,37.4],[65.5,37.6],[64.6,38.4],[63.5,39.2],[62.3,40.2],[61.4,41.0],[60.7,41.7],[60.2,42.4],[59.7,43.2],[59.3,44.0]],
+                [[73.2,40.9],[72.0,40.8],[70.8,40.4],[69.6,40.3],[68.8,40.6],[68.5,41.2],[68.2,41.9]]];
+let mapSites = [], advice = {};
+function drawMap() {
+  const box = $("map"), W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
+  const lo0 = 55.7, lo1 = 73.4, la0 = 37.0, la1 = 45.8, k = Math.cos(41.3 * Math.PI / 180), pad = 16;
+  const sc = Math.min((W - 2*pad) / ((lo1 - lo0) * k), (H - 2*pad) / (la1 - la0));
+  const ox = (W - (lo1 - lo0) * k * sc) / 2, oy = (H - (la1 - la0) * sc) / 2;
+  const P = ([x, y]) => [ox + (x - lo0) * k * sc, oy + (la1 - y) * sc];
+  const path = (pts, close) => pts.map((p, i) => (i ? "L" : "M") + P(p).map(v => v.toFixed(1)).join(",")).join("") + (close ? "Z" : "");
+  const narrow = W < 520;
+  let g = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><path class="land" d="${path(UZ, true)}"/>` +
+    RIVERS.map(r => `<path class="river" d="${path(r)}"/>`).join("");
+  if (!narrow) { const [ax, ay] = P([63.1, 39.55]), [sx, sy] = P([70.75, 40.78]);
+    g += `<text class="rv" x="${ax}" y="${ay}" transform="rotate(-40 ${ax} ${ay})">Amu Darya</text><text class="rv" x="${sx}" y="${sy}">Syr Darya</text>`; }
+  const [kx, ky] = P([62.2, 42.7]); g += `<text x="${kx}" y="${ky}" letter-spacing="2">KYZYLKUM</text>`;
+  const [tx, ty] = P([69.24, 41.30]);
+  g += `<circle cx="${tx}" cy="${ty}" r="3.5" fill="currentColor" style="color:var(--fg)"/><text x="${tx + 7}" y="${ty - 6}">Tashkent</text>`;
+  for (const s of mapSites) {
+    const [x, y] = P([+s.longitude, +s.latitude]), a = advice[s.name], c = a ? cls(a) : "";
+    const right = s.name === "Urgench", below = s.name === "Samarkand" || s.name === "Fergana";
+    const lx = right ? x + 16 : x - 16, anc = right ? "start" : "end", ly = below ? y + 22 : y - 12;
+    g += `<circle class="ring ${c}" cx="${x}" cy="${y}" r="17"/><circle class="pin ${c}" cx="${x}" cy="${y}" r="9"><title>${esc(s.name)}${a ? ": " + esc(a) : ""}</title></circle>`;
+    g += `<text class="site" x="${lx}" y="${ly}" text-anchor="${anc}">${esc(s.name)}</text>`;
+  }
+  box.innerHTML = g + "</svg>";
+}
+const mapObserver = new ResizeObserver(drawMap); mapObserver.observe($("map"));
+
+async function loadHealth() {
+  try { const h = await api("/api/health"), age = h.last_snapshot ? (Date.now() - Date.parse(h.last_snapshot)) / 36e5 : null;
+    $("stats").innerHTML = `<div class="stat ${age == null || age > 6 ? "warn" : ""}"><b>${h.last_snapshot ? esc(ago(h.last_snapshot)) : "none"}</b><span>${age > 6 ? "since the last forecast: data stale" : "since the last forecast"}</span></div>` +
+      `<div class="stat"><b>${esc(h.snapshots)}</b><span>forecasts stored</span></div><div class="stat"><b>${esc(h.recommendations)}</b><span>decisions made</span></div>`;
+  } catch (e) { $("stats").innerHTML = `<div class="stat warn"><b>offline</b><span>${esc(e.message)}</span></div>`; }
+}
 async function loadLive() {
   $("liveMsg").textContent = ""; const box = $("live"); box.innerHTML = "";
-  const sites = await api("/api/sites");
+  const sites = await api("/api/sites"); mapSites = sites; advice = {}; drawMap();
   for (const s of sites) {
-    try { const d = await api("/api/live/" + encodeURIComponent(s.name));
-      box.insertAdjacentHTML("beforeend", `<div class="card"><strong>${esc(s.name)}</strong> <span class="muted">${esc(d.target_date)}</span><br>${badge(d.recommendation)}
-        <div class="muted">${esc(d.reason_code)}${d.dr1_mm != null ? ` · Dr ${n(d.dr1_mm)} / RAW ${n(d.raw_mm)} mm` : ""}</div>
-        <div class="muted">snapshot: ${d.snapshot_received_at_utc ? esc(d.snapshot_received_at_utc.slice(0,16).replace("T"," ")) + " UTC" : "none"}</div></div>`);
-    } catch (e) { box.insertAdjacentHTML("beforeend", `<div class="card err">${esc(s.name)}: ${esc(e.message)}</div>`); }
+    try { const d = await api("/api/live/" + encodeURIComponent(s.name)), c = cls(d.recommendation); advice[s.name] = d.recommendation; drawMap();
+      box.insertAdjacentHTML("beforeend", `<div class="site ${c}"><div class="top"><span><span class="nm">${esc(s.name)}</span> <span class="small">${esc(s.region)} · ${n(s.latitude, 2)}°N ${n(s.longitude, 2)}°E</span></span><span class="verdict ${c}">${esc(LABEL[c])}</span></div>
+        ${meter(d.dr1_mm, d.raw_mm, c)}
+        <div class="small">${esc(d.target_date)} · ${esc(d.recommendation)} · ${esc(d.reason_code)}${d.dr1_mm != null ? ` · dryness ${n(d.dr1_mm)} of ${n(d.raw_mm)} mm limit` : ""}</div>
+        <div class="small">forecast from ${d.snapshot_received_at_utc ? esc(d.snapshot_received_at_utc.slice(0,16).replace("T"," ")) + " UTC" : "none"}</div></div>`);
+    } catch (e) { box.insertAdjacentHTML("beforeend", `<div class="site err"><span class="nm">${esc(s.name)}</span><div class="small err">${esc(e.message)}</div></div>`); }
   }
 }
 async function loadStored() {
   const rows = await api("/api/recommendations?basis=" + $("basis").value);
-  $("stored").innerHTML = rows.length ? `<table><tr><th>Site</th><th>Date</th><th>Advice</th><th>Reason</th><th>Dr1 mm</th><th>RAW mm</th></tr>` +
-    rows.map(r => `<tr><td>${esc(r.site)}</td><td>${esc(r.target_date)}</td><td>${badge(r.recommendation)}</td><td>${esc(r.reason_code)}</td><td>${n(r.dr1_mm)}</td><td>${n(r.raw_mm)}</td></tr>`).join("") + "</table>"
-    : '<span class="muted">No recommendation stored yet (they are written after each 18:00 Tashkent cutoff).</span>';
+  $("stored").innerHTML = rows.length ? `<table><tr><th>Site</th><th>Date</th><th>Advice</th><th>Why</th><th class="n">Dryness mm</th><th class="n">Limit (RAW) mm</th></tr>` +
+    rows.map(r => `<tr><td>${esc(r.site)}</td><td>${esc(r.target_date)}</td><td>${badge(r.recommendation)}</td><td>${esc(r.reason_code)}</td><td class="n">${n(r.dr1_mm)}</td><td class="n">${n(r.raw_mm)}</td></tr>`).join("") + "</table>"
+    : '<p class="muted">No advice stored yet. A decision is saved every evening after 18:00 Tashkent time.</p>';
 }
 async function loadQuality() {
   const [q, a] = await Promise.all([api("/api/quality"), api("/api/agreement")]);
-  $("quality").innerHTML = `Usable site-days: <b>${q.usable_site_days}</b> of target ${q.target_usable_site_days} (${q.target_met ? "target met" : "target not yet met"}); stored snapshots ${q.runs.stored}, failed ${q.runs.failed}.<br>` +
-    (a.n ? `Forecast-vs-later advice agreement: <b>${n(100*a.agreement)}%</b> (95% CI ${n(100*a.ci95[0])}–${n(100*a.ci95[1])}%, n=${a.n}).` : "Agreement: not enough later-version data yet.");
+  $("quality").innerHTML = `<div class="fig"><b>${esc(q.usable_site_days)} / ${esc(q.target_usable_site_days)}</b><span>usable site-days (${q.target_met ? "target reached" : "target not reached yet"})</span></div>` +
+    `<div class="fig"><b>${esc(q.runs.stored)}</b><span>forecasts stored</span></div><div class="fig"><b class="${q.runs.failed ? "err" : ""}">${esc(q.runs.failed)}</b><span>failed downloads</span></div>` +
+    `<div class="fig"><b>${a.n ? n(100*a.agreement) + "%" : "–"}</b><span>forecast advice confirmed later</span></div>`;
+  $("qualityNote").textContent = a.n ? `95% CI ${n(100*a.ci95[0])}–${n(100*a.ci95[1])}%, n = ${a.n} site-days (date-block bootstrap).` : "The agreement figure appears once the daily job has downloaded the corrected weather.";
 }
 async function loadRules() { const r = await api("/api/ruleset");
-  $("ruleset").textContent = `Kc ${r.kc}, root depth ${r.zr_m} m, field capacity ${r.theta_fc}, wilting point ${r.theta_wp}, p ${r.p_depletion} → TAW ${n(r.taw_mm)} mm, RAW ${n(r.raw_mm)} mm, borderline ≥ ${n(r.borderline_mm)} mm. ${r.note}.`; }
+  const items = [["Crop coefficient Kc", r.kc], ["Root depth", `${r.zr_m} m`], ["Field capacity", r.theta_fc], ["Wilting point", r.theta_wp], ["Depletion fraction p", r.p_depletion],
+                 ["TAW", `${n(r.taw_mm)} mm`], ["RAW", `${n(r.raw_mm)} mm`], ["Borderline from", `${n(r.borderline_mm)} mm`]];
+  $("ruleset").innerHTML = `<dl class="params">${items.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p class="small">${esc(r.note)}.</p>`; }
 $("pv").addEventListener("submit", async ev => { ev.preventDefault(); const f = new FormData(ev.target);
   try { const d = await api("/api/preview", { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ et0_mm_day:+f.get("et0"), precip_mm:+f.get("rain"), soil_moisture:[+f.get("s1"),+f.get("s2"),+f.get("s3")] }) });
-    $("pvOut").innerHTML = `${badge(d.recommendation)} ${esc(d.reason_code)} · projected depletion ${n(d.dr1_mm)} mm vs RAW ${n(d.raw_mm)} mm`;
+    const c = cls(d.recommendation);
+    $("pvOut").innerHTML = `${badge(d.recommendation)} <span class="small">${esc(d.reason_code)}</span>${meter(d.dr1_mm, d.raw_mm, c)}<div class="small">dryness tomorrow ${n(d.dr1_mm)} mm against a limit (RAW) of ${n(d.raw_mm)} mm</div>`;
   } catch (e) { $("pvOut").innerHTML = `<span class="err">${esc(e.message)}</span>`; } });
-$("refresh").onclick = () => { loadLive(); loadStored(); loadQuality(); };
+$("refresh").onclick = () => { loadHealth(); loadLive(); loadStored(); loadQuality(); };
 $("basis").onchange = loadStored;
-$("collect").onclick = async () => { $("liveMsg").textContent = "Collecting…"; try { await api("/api/collect", { method:"POST" }); $("refresh").click(); } catch (e) { $("liveMsg").textContent = e.message; } };
-loadLive(); loadStored(); loadQuality(); loadRules();
+$("collect").onclick = async ev => { const b = ev.target; b.disabled = true; $("liveMsg").textContent = "Collecting…";
+  try { await api("/api/collect", { method:"POST" }); $("refresh").click(); } catch (e) { $("liveMsg").textContent = e.message; } finally { b.disabled = false; } };
+loadHealth(); loadLive(); loadStored(); loadQuality(); loadRules();
 </script>
 </body>
 </html>
