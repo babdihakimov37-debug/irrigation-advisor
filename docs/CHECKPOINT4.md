@@ -15,8 +15,9 @@ missing, stale or implausible – with a measured agreement between forecast-bas
 
 | Area | Change |
 |---|---|
-| API | `api.py` (FastAPI): `/api/health`, `/sites`, `/ruleset`, `/recommendations`, `/recommendations/{site}/{date}` (with provenance), `/live/{site}`, `POST /preview`, `POST /collect`, `POST /advise`, `/quality`, `/agreement`, `/model-comparison` |
+| API | `api.py` (FastAPI): `/api/health`, `/sites`, `/ruleset`, `/recommendations`, `/recommendations/{site}/{date}` (with provenance), `/live/{site}`, `POST /preview`, `POST /collect`, `POST /advise`, `/quality`, `/agreement`, `/model-comparison`; added 2026-12-01: `/study`, `/forecast/{site}` (newest snapshot + provenance), `/runs`, `/runs/summary`, `/runs/{id}` (data log) |
 | Dashboard | `web/index.html` – no external scripts or fonts; light/dark; shows tomorrow's advice per site, stored recommendations, what-if preview, data quality, rule parameters |
+| Dashboard update (2026-12-01) | **Overview:** interactive map of the 14 regions (geoBoundaries/OSM, ODbL, embedded) with the four study regions tinted by tomorrow's advice and zoom-in per site; one-sentence finding; water balance as an equation; 72-h ET0/rain and soil-water charts; provenance panel (snapshot, SHA-256, code version); study timeline and usable days per site; pipeline diagram; slider what-if. **Data log (`#data`):** every collected/committed/stored response with hourly collection record, filterable table, per-run hourly values, quality issues and CSV download. WCAG 2.2 AA basics (skip link, focus, landmarks, reduced motion) |
 | Automation | scheduler adds `advise` at 07:10 and 13:10 UTC (just after the 18:00 Tashkent cutoff); `docker compose up` starts db + collector + api |
 | Live preview | `advise.live_decision`: same rules and the same R0 checks on the newest snapshot; staleness measured against *now*; never stored, never used for evaluation |
 | Agreement metric | share of site-days where forecast-basis advice equals later-version advice, with a date-block bootstrap interval |
@@ -35,6 +36,8 @@ missing, stale or implausible – with a measured agreement between forecast-bas
 | AC7 | Quality, agreement (with CI) and model-comparison endpoints | `test_quality_agreement_and_model_comparison` |
 | AC8 | **End to end (T11):** a *new* record is collected through the API, stored idempotently with provenance, becomes a feature after the cutoff, becomes a stored recommendation, and is retrieved with the same run hash | `test_end_to_end_new_record_to_recommendation` |
 | AC9 | Scheduler contains the advise jobs at the right times | `tests/test_scheduler.py` |
+| AC10 | Study window and newest forecast series are served with provenance; unknown site → 404, bad `hours` → 422 | `test_study_and_forecast_series_with_provenance` |
+| AC11 | Data log: every run listed newest first with provenance and filters; one run returns all its hourly values and issues; bad filter → 422, unknown run/site → 404 | `test_data_log_lists_every_run_with_values_and_issues` |
 
 Cumulative tests: > 160 (≥ 8 required for this checkpoint).
 
@@ -50,7 +53,7 @@ Cumulative tests: > 160 (≥ 8 required for this checkpoint).
   curl -s http://127.0.0.1:8000/api/quality
   ```
   Without Docker: `python -m irrigation serve` (and `python -m irrigation run` in a second terminal).
-* **Interactive API docs:** `http://127.0.0.1:8000/docs`.
+* **Interactive API docs:** `http://127.0.0.1:8000/docs`. **Data log:** `http://127.0.0.1:8000/#data`.
 
 ## 5. Evidence register row
 
