@@ -57,6 +57,21 @@ def test_study_and_forecast_series_with_provenance(api, ready_db):
     assert api.get("/api/forecast/Fergana", params={"hours": 0}).status_code == 422
 
 
+def test_data_log_lists_every_run_with_values_and_issues(api):
+    s = api.get("/api/runs/summary").json()
+    assert s["runs"] == s["ok"] + s["partial"] + s["failed"] and s["forecast_rows"] > 0 and s["slots"]
+    assert all(1 <= x["sites"] <= 4 for x in s["slots"])
+    page = api.get("/api/runs", params={"site": "samarkand", "endpoint": "forecast", "limit": 5}).json()
+    assert page["total"] >= len(page["runs"]) > 0 and all(r["site"] == "Samarkand" and r["endpoint"] == "forecast" for r in page["runs"])
+    times = [r["requested_at_utc"] for r in page["runs"]]
+    assert times == sorted(times, reverse=True)
+    d = api.get(f"/api/runs/{page['runs'][0]['run_id']}").json()
+    assert d["run"]["site"] == "Samarkand" and len(d["hours"]) == d["run"]["n_rows"] and isinstance(d["issues"], list)
+    assert api.get("/api/runs/999999999").status_code == 404
+    assert api.get("/api/runs", params={"status": "weird"}).status_code == 422
+    assert api.get("/api/runs", params={"site": "Atlantis"}).status_code == 404
+
+
 def test_preview_returns_decision_with_numbers(api):
     dry = api.post("/api/preview", json={"et0_mm_day": 3.0, "precip_mm": 0, "soil_moisture": [0.1, 0.1, 0.1]}).json()
     assert dry["recommendation"] == "CONSIDER IRRIGATION" and dry["dr1_mm"] >= dry["raw_mm"]

@@ -133,6 +133,40 @@
   .formula { font:600 17px/1.5 var(--display); background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:0 0 16px; overflow-wrap:anywhere; }
   .empty { border:1px dashed var(--line); border-radius:12px; padding:22px; color:var(--muted); text-align:center; }
   .err { color:var(--bad); }
+  .nav { position:sticky; top:0; z-index:20; background:rgba(11,16,13,.92); backdrop-filter:blur(8px); border-bottom:1px solid #1e2823; color:#eef3ef; }
+  .nav .wrap { display:flex; align-items:center; gap:24px; min-height:56px; }
+  .brand { font:700 16px var(--display); letter-spacing:-.01em; display:flex; align-items:center; gap:10px; color:#eef3ef; text-decoration:none; }
+  .brand i { width:10px; height:10px; border-radius:50%; background:#4ade80; box-shadow:0 0 0 4px rgba(74,222,128,.18); }
+  .nav ul { display:flex; gap:4px; margin:0 0 0 auto; padding:0; list-style:none; }
+  .nav a.tab { display:block; color:#b8c4bc; text-decoration:none; font-weight:600; font-size:15px; padding:8px 14px; border-radius:999px; }
+  .nav a.tab:hover { color:#fff; background:rgba(255,255,255,.06); }
+  .nav a.tab[aria-current=page] { color:#0b100d; background:#eef3ef; }
+  .dhero { padding:30px 0 30px; }
+  .dhero h1 { margin-bottom:6px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(8.6em,1fr)); gap:10px; margin-top:22px; }
+  .heat { overflow-x:auto; }
+  .heat table { border-collapse:separate; border-spacing:3px; width:auto; font-size:12px; }
+  .heat th { font-weight:500; color:var(--muted); padding:0 6px 0 0; text-align:right; white-space:nowrap; border:0; }
+  .heat thead th { text-align:left; padding:0 0 2px; }
+  .heat td { width:22px; height:22px; padding:0; border-radius:4px; border:0; background:color-mix(in srgb,var(--fg) 7%,transparent); }
+  .heat td.s4 { background:var(--postpone); } .heat td.s1, .heat td.s2, .heat td.s3 { background:var(--review); }
+  .heat td.fut { background:transparent; outline:1px dashed var(--line); outline-offset:-1px; }
+  .filters { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin:0 0 14px; }
+  .filters label { display:grid; gap:4px; font-size:13px; color:var(--muted); }
+  .runs td, .runs th { white-space:nowrap; }
+  .runs tbody tr.row { cursor:pointer; } .runs tbody tr.row:hover { background:var(--soft); }
+  .runs tr.open { background:var(--soft); }
+  .runs code { font:13px ui-monospace,Consolas,monospace; }
+  .st { display:inline-block; padding:1px 9px; border-radius:999px; font-size:12px; font-weight:650; }
+  .st.ok { background:color-mix(in srgb,var(--postpone) 18%,transparent); color:var(--postpone); }
+  .st.partial { background:color-mix(in srgb,var(--review) 18%,transparent); color:var(--review); }
+  .st.failed { background:color-mix(in srgb,var(--bad) 18%,transparent); color:var(--bad); }
+  .drawer td { white-space:normal; background:var(--soft); padding:16px 18px; }
+  .drawer dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(14em,1fr)); gap:10px 20px; margin:0 0 14px; }
+  .drawer dt { font-size:12px; color:var(--muted); } .drawer dd { margin:0; font-size:14px; overflow-wrap:anywhere; }
+  .hours { max-height:340px; overflow:auto; border:1px solid var(--line); border-radius:8px; background:var(--bg); }
+  .hours table { font-size:13px; } .hours th { position:sticky; top:0; background:var(--bg); }
+  .pager { display:flex; gap:10px; align-items:center; justify-content:space-between; margin-top:12px; flex-wrap:wrap; }
   .tabs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 18px; }
   .tabs button { background:var(--soft); color:var(--fg); border:1px solid var(--line); font-weight:600; border-radius:999px; padding:6px 16px; min-height:38px; }
   .tabs button[aria-selected=true] { background:var(--fg); color:var(--bg); border-color:var(--fg); }
@@ -195,6 +229,10 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
+<nav class="nav" aria-label="Main"><div class="wrap">
+  <a class="brand" href="#"><i aria-hidden="true"></i>Irrigation advisor</a>
+  <ul><li><a class="tab" href="#" id="navOverview" aria-current="page">Overview</a></li><li><a class="tab" href="#data" id="navData">Data log</a></li><li><a class="tab" href="/docs">API</a></li></ul>
+</div></nav>
 <noscript><p style="padding:16px">This dashboard needs JavaScript to load data from the local API. The raw API is at <a href="/docs">/docs</a>.</p></noscript>
 <header class="hero" id="sites">
   <div class="wrap">
@@ -301,6 +339,33 @@
     <p class="formula">Depletion tomorrow = depletion today + crop water use (Kc × ET0) − rain</p>
     <div id="ruleset"></div></section>
 </main>
+<div id="dataView" hidden>
+  <header class="hero dhero"><div class="wrap">
+    <h1>Data log</h1>
+    <p class="sub">Every API response the system has collected, committed to the repository and stored in the database, with its fingerprint and every value it contained. Nothing here is edited after it arrives.</p>
+    <div class="tiles" id="dTiles"></div>
+  </div></header>
+  <main class="wrap" id="dataMain">
+    <section class="sec" aria-labelledby="h-heat">
+      <h2 id="h-heat">Hourly collection record</h2>
+      <p class="lead">One square per forecast slot (UTC hour). Green: all four sites stored. Amber: some sites. Grey: nothing arrived. Dashed: still to come.</p>
+      <div class="heat" id="heat"></div>
+    </section>
+    <section class="sec" aria-labelledby="h-runs">
+      <h2 id="h-runs">All snapshots</h2>
+      <p class="lead">Newest first. Select a row to see its provenance, every hourly value and any quality issue; download it as CSV.</p>
+      <form class="filters" id="fl">
+        <label>Site<select name="site"><option value="">All sites</option><option>Fergana</option><option>Gulistan</option><option>Samarkand</option><option>Urgench</option></select></label>
+        <label>Type<select name="endpoint"><option value="">Forecast + archive</option><option value="forecast">Forecast</option><option value="archive">Archive (later version)</option></select></label>
+        <label>Status<select name="status"><option value="">Any status</option><option value="ok">ok</option><option value="partial">partial</option><option value="failed">failed</option></select></label>
+      </form>
+      <div class="scroll"><table class="runs"><caption class="sr">Collection runs</caption>
+        <thead><tr><th scope="col">Run</th><th scope="col">Site</th><th scope="col">Type</th><th scope="col">Slot (UTC)</th><th scope="col">Received (UTC)</th><th scope="col">Status</th><th scope="col" class="n">Rows</th><th scope="col" class="n">Issues</th><th scope="col">SHA-256</th><th scope="col">Code</th></tr></thead>
+        <tbody id="runRows"></tbody></table></div>
+      <div class="pager"><span class="small" id="pageInfo"></span><span><button type="button" class="ghost" id="prev">← Newer</button> <button type="button" class="ghost" id="next">Older →</button></span></div>
+    </section>
+  </main>
+</div>
 <footer class="wrap small">Weather-based irrigation advisor · Local tool on 127.0.0.1 · data: Open-Meteo (CC BY 4.0) · API documentation at <a href="/docs">/docs</a></footer>
 <script>
 const $ = id => document.getElementById(id);
@@ -404,7 +469,7 @@ const mapObserver = new ResizeObserver(drawMap); mapObserver.observe($("map"));
 async function loadHealth() {
   try { const h = await api("/api/health"), age = h.last_snapshot ? (Date.now() - Date.parse(h.last_snapshot)) / 36e5 : null;
     $("stats").innerHTML = `<div class="stat ${age == null || age > 6 ? "warn" : ""}"><b>${h.last_snapshot ? esc(ago(h.last_snapshot)) : "none"}</b><span>${age > 6 ? "since the last forecast: data stale" : "since the last forecast"}</span></div>` +
-      `<div class="stat"><b>${esc(h.snapshots)}</b><span>forecasts stored</span></div><div class="stat"><b>${esc(h.recommendations)}</b><span>decisions made</span></div>`;
+      `<div class="stat"><b>${esc(h.snapshots)}</b><span>snapshots stored</span></div><div class="stat"><b>${esc(h.recommendations)}</b><span>decisions made</span></div>`;
   } catch (e) { $("stats").innerHTML = `<div class="stat warn"><b>offline</b><span>${esc(e.message)}</span></div>`; }
 }
 async function loadLive() {
@@ -550,6 +615,85 @@ $("refresh").onclick = () => { loadHealth(); loadLive(); loadStored(); loadQuali
 $("basis").onchange = loadStored;
 $("collect").onclick = async ev => { const b = ev.target; b.disabled = true; $("liveMsg").textContent = "Collecting…";
   try { await api("/api/collect", { method:"POST" }); $("refresh").click(); } catch (e) { $("liveMsg").textContent = e.message; } finally { b.disabled = false; } };
+// ---------- data log (#data) ----------
+const PAGE = 50; let dOffset = 0, dTotal = 0, dLoaded = false;
+const ts = v => v ? esc(String(v).slice(0, 16).replace("T", " ")) : "–";
+async function loadDataSummary() {
+  const s = await api("/api/runs/summary");
+  $("dTiles").innerHTML = [[s.runs, "API responses logged"], [s.forecast_runs, "forecast snapshots"], [s.archive_runs, "archive (later-version) snapshots"],
+    [(+s.forecast_rows + +s.archive_rows).toLocaleString("en-GB"), "hourly rows stored"], [`${s.ok} / ${s.partial} / ${s.failed}`, "ok / partial / failed"],
+    [s.issues, "quality issues logged"], [s.last_received ? ago(s.last_received) : "–", "since the newest response"]]
+    .map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+  const got = new Map(s.slots.map(x => [String(x.slot).slice(0, 13), x.sites]));
+  if (!s.slots.length) { $("heat").innerHTML = '<div class="empty">Nothing collected yet.</div>'; return; }
+  const first = new Date(String(s.slots[0].slot).slice(0, 10) + "T00:00:00Z"), now = Date.now(), days = [];
+  for (let t = first.getTime(); t <= now; t += 864e5) days.push(new Date(t).toISOString().slice(0, 10));
+  const hrs = [...Array(24).keys()];
+  $("heat").innerHTML = `<table><thead><tr><th></th>${hrs.map(h => `<th scope="col">${h % 6 ? "" : String(h).padStart(2, "0")}</th>`).join("")}<th></th></tr></thead><tbody>` +
+    days.map(d => { let n = 0; const cells = hrs.map(h => { const k = `${d}T${String(h).padStart(2, "0")}`, v = got.get(k) || 0, fut = Date.parse(k + ":05:00Z") > now; if (v === 4) n++;
+        return `<td class="${fut ? "fut" : "s" + v}" title="${k}:05 UTC: ${fut ? "not yet due" : v + " of 4 sites"}"></td>`; }).join("");
+      return `<tr><th scope="row">${new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short", timeZone:"UTC" })}</th>${cells}<th class="small">${n}/24</th></tr>`; }).join("") + "</tbody></table>";
+}
+async function loadRuns() {
+  const f = new FormData($("fl")), q = new URLSearchParams({ limit: PAGE, offset: dOffset });
+  for (const k of ["site", "endpoint", "status"]) if (f.get(k)) q.set(k, f.get(k));
+  const r = await api("/api/runs?" + q); dTotal = r.total;
+  $("runRows").innerHTML = r.runs.length ? r.runs.map(x => `<tr class="row" data-run="${esc(x.run_id)}" tabindex="0" aria-expanded="false"><td>#${esc(x.run_id)}</td><td>${esc(x.site)}</td><td>${esc(x.endpoint)}${x.model !== "best_match" ? " · " + esc(x.model) : ""}</td>` +
+      `<td>${ts(x.requested_at_utc)}</td><td>${ts(x.received_at_utc)}</td><td><span class="st ${esc(x.status)}">${esc(x.status)}</span></td><td class="n">${esc(x.n_rows)}</td><td class="n">${esc(x.n_issues)}</td>` +
+      `<td><code title="${esc(x.response_sha256 || "")}">${x.response_sha256 ? esc(x.response_sha256.slice(0, 10)) + "…" : "–"}</code></td><td><code>${esc(String(x.code_version).slice(0, 7))}</code></td></tr>`).join("")
+    : '<tr><td colspan="10" class="small">No runs match these filters.</td></tr>';
+  $("pageInfo").textContent = r.total ? `Showing ${r.offset + 1}–${r.offset + r.runs.length} of ${r.total}` : "";
+  $("prev").disabled = dOffset === 0; $("next").disabled = dOffset + PAGE >= dTotal;
+}
+const COLS = [["valid_time_utc", "Time (UTC)"], ["temperature_2m", "Temp °C"], ["relative_humidity_2m", "RH %"], ["wind_speed_10m", "Wind m/s"], ["precipitation", "Rain mm"],
+  ["shortwave_radiation", "Sun W/m²"], ["et0_fao_evapotranspiration", "ET0 mm"], ["soil_moisture_0_to_7cm", "Soil 0–7"], ["soil_moisture_7_to_28cm", "Soil 7–28"], ["soil_moisture_28_to_100cm", "Soil 28–100"]];
+let lastRun = null;
+async function openRun(tr) {
+  const open = tr.nextElementSibling && tr.nextElementSibling.classList.contains("drawer");
+  document.querySelectorAll(".runs tr.drawer").forEach(x => x.remove());
+  document.querySelectorAll(".runs tr.open").forEach(x => { x.classList.remove("open"); x.setAttribute("aria-expanded", "false"); });
+  if (open) return;
+  tr.classList.add("open"); tr.setAttribute("aria-expanded", "true");
+  tr.insertAdjacentHTML("afterend", '<tr class="drawer"><td colspan="10">Loading…</td></tr>');
+  const cell = tr.nextElementSibling.firstElementChild;
+  try { const d = await api("/api/runs/" + tr.dataset.run), r = d.run; lastRun = d;
+    const v = (k, x) => x == null ? "–" : k === "valid_time_utc" ? ts(x) : esc(x);
+    cell.innerHTML = `<dl><div><dt>Run</dt><dd>#${esc(r.run_id)} · ${esc(r.site)} · ${esc(r.endpoint)} · ${esc(r.model)}</dd></div>` +
+      `<div><dt>Slot / received (UTC)</dt><dd>${ts(r.requested_at_utc)} / ${ts(r.received_at_utc)}</dd></div>` +
+      `<div><dt>HTTP status · attempts</dt><dd>${esc(r.http_status ?? "–")} · ${esc(r.attempts)}</dd></div>` +
+      `<div><dt>Rows · missing · rejected</dt><dd>${esc(r.n_rows)} · ${esc(r.n_missing_values)} · ${esc(r.n_rejected_values)}</dd></div>` +
+      `<div><dt>SHA-256 of the raw response</dt><dd><code>${esc(r.response_sha256 || "–")}</code></dd></div>` +
+      `<div><dt>Raw file in the repository</dt><dd><code>${esc(r.raw_path ? "data/raw/" + r.raw_path : "–")}</code></dd></div>` +
+      `<div><dt>Code version (git commit)</dt><dd><code>${esc(r.code_version)}</code></dd></div>` +
+      `<div><dt>Request</dt><dd><code>${esc(r.request_url)}</code></dd></div>` +
+      (r.error_message ? `<div><dt>Error</dt><dd class="err">${esc(r.error_message)}</dd></div>` : "") + (r.note ? `<div><dt>Note</dt><dd>${esc(r.note)}</dd></div>` : "") + `</dl>` +
+      (d.issues.length ? `<p class="small" style="margin:0 0 6px"><b>Quality issues (${d.issues.length})</b>: ${d.issues.map(i => `${esc(i.issue_type)}${i.variable ? " · " + esc(i.variable) : ""}${i.rejected ? " (rejected)" : ""}`).join("; ")}</p>` : "") +
+      (d.hours.length ? `<div class="sechead" style="margin:0 0 8px"><b>${d.hours.length} hourly values</b><button type="button" class="ghost" id="csv">Download CSV</button></div>` +
+        `<div class="hours"><table><thead><tr>${COLS.map(c => `<th scope="col" class="${c[0] === "valid_time_utc" ? "" : "n"}">${esc(c[1])}</th>`).join("")}</tr></thead><tbody>` +
+        d.hours.map(h => `<tr>${COLS.map(([k]) => `<td class="${k === "valid_time_utc" ? "" : "n"}">${v(k, h[k])}</td>`).join("")}</tr>`).join("") + "</tbody></table></div>"
+        : '<p class="small">No hourly values were stored for this run.</p>');
+  } catch (e) { cell.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+}
+$("runRows").addEventListener("click", ev => { if (ev.target.id === "csv") return downloadCsv(); const tr = ev.target.closest("tr.row"); if (tr) openRun(tr); });
+$("runRows").addEventListener("keydown", ev => { const tr = ev.target.closest("tr.row"); if (tr && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); openRun(tr); } });
+function downloadCsv() {
+  if (!lastRun) return; const r = lastRun.run;
+  const lines = [COLS.map(c => c[0]).join(","), ...lastRun.hours.map(h => COLS.map(([k]) => h[k] ?? "").join(","))];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([`# run ${r.run_id} ${r.site} ${r.endpoint} received ${r.received_at_utc} sha256 ${r.response_sha256}\n` + lines.join("\n")], { type:"text/csv" }));
+  a.download = `run_${r.run_id}_${r.site}_${r.endpoint}.csv`; document.body.append(a); a.click(); a.remove();
+}
+$("fl").addEventListener("change", () => { dOffset = 0; loadRuns(); });
+$("prev").onclick = () => { dOffset = Math.max(0, dOffset - PAGE); loadRuns(); };
+$("next").onclick = () => { dOffset += PAGE; loadRuns(); };
+function route() {
+  const data = location.hash === "#data";
+  $("dataView").hidden = !data; document.querySelector("header.hero:not(.dhero)").hidden = data; $("main").hidden = data;
+  $("navData").toggleAttribute("aria-current", data); $("navOverview").toggleAttribute("aria-current", !data);
+  if (data) { $("navData").setAttribute("aria-current", "page"); document.title = "Data log · Irrigation advisor"; if (!dLoaded) { dLoaded = true; loadDataSummary(); loadRuns(); } }
+  else { $("navOverview").setAttribute("aria-current", "page"); document.title = "Irrigation advisor"; requestAnimationFrame(() => { drawMap(); drawCharts(); }); }
+}
+window.addEventListener("hashchange", route); route();
 loadHealth(); loadLive(); loadStored(); loadQuality(); loadStudy(); loadRules(); $("pv").requestSubmit();
 </script>
 </body>

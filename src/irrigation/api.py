@@ -108,6 +108,62 @@ def create_app(settings: Settings | None = None, fetcher: Fetcher = openmeteo.fe
                 (run["run_id"], now - timedelta(hours=12), hours)).fetchall()
         return {"site": s["name"], "snapshot": run, "hours": rows}
 
+    RUN_COLS = ("r.run_id, s.name AS site, r.endpoint, r.model, r.requested_at_utc, r.received_at_utc, r.status, r.attempts,"
+                " r.http_status, r.n_rows, r.n_missing_values, r.n_rejected_values, r.response_sha256, r.raw_path, r.code_version,"
+                " r.error_message, r.note, (SELECT count(*) FROM data_quality_issues q WHERE q.run_id = r.run_id) AS n_issues")
+
+    @app.get("/api/runs/summary")
+    def runs_summary():
+        """Everything collected so far: totals, and how many sites were stored per hourly forecast slot."""
+        with conn() as c:
+            totals = c.execute(
+                "SELECT count(*) AS runs, count(*) FILTER (WHERE status='ok') AS ok, count(*) FILTER (WHERE status='partial') AS partial,"
+                " count(*) FILTER (WHERE status='failed') AS failed, count(*) FILTER (WHERE endpoint='forecast') AS forecast_runs,"
+                " count(*) FILTER (WHERE endpoint='archive') AS archive_runs, min(received_at_utc) AS first_received,"
+                " max(received_at_utc) AS last_received, count(DISTINCT code_version) AS code_versions FROM collection_runs").fetchone()
+            rows = c.execute("SELECT (SELECT count(*) FROM hourly_forecasts) AS forecast_rows, (SELECT count(*) FROM hourly_archive) AS archive_rows,"
+                             " (SELECT count(*) FROM data_quality_issues) AS issues").fetchone()
+            slots = c.execute(
+                "SELECT date_trunc('hour', requested_at_utc) AS slot, count(DISTINCT site_id) AS sites FROM collection_runs"
+                " WHERE endpoint='forecast' AND status IN ('ok','partial') GROUP BY 1 ORDER BY 1").fetchall()
+        return {**totals, **rows, "sites_total": 4, "slots": slots}
+
+    @app.get("/api/runs")
+    def runs(site: str | None = None, endpoint: Literal["forecast", "archive"] | None = None,
+             status: Literal["ok", "partial", "failed"] | None = None,
+             limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)):
+        """Every collection run (stored snapshot or failed attempt), newest first, with its provenance."""
+        where, args = [], []
+        with conn() as c:
+            if site:
+                where.append("r.site_id=%s"); args.append(site_row(c, site)["site_id"])
+            if endpoint:
+                where.append("r.endpoint=%s"); args.append(endpoint)
+            if status:
+                where.append("r.status=%s"); args.append(status)
+            w = (" WHERE " + " AND ".join(where)) if where else ""
+            total = c.execute(f"SELECT count(*) AS n FROM collection_runs r{w}", args).fetchone()["n"]
+            items = c.execute(f"SELECT {RUN_COLS} FROM collection_runs r JOIN sites s USING (site_id){w}"
+                              " ORDER BY r.requested_at_utc DESC, r.run_id DESC LIMIT %s OFFSET %s", [*args, limit, offset]).fetchall()
+        return {"total": total, "limit": limit, "offset": offset, "runs": items}
+
+    @app.get("/api/runs/{run_id}")
+    def run_detail(run_id: int):
+        """One run: provenance, every stored hourly value and every logged quality issue."""
+        with conn() as c:
+            run = c.execute(f"SELECT {RUN_COLS}, r.request_url, r.attribution FROM collection_runs r JOIN sites s USING (site_id)"
+                            " WHERE r.run_id=%s", (run_id,)).fetchone()
+            if run is None:
+                raise HTTPException(404, f"unknown run {run_id}")
+            table = "hourly_forecasts" if run["endpoint"] == "forecast" else "hourly_archive"
+            hours = c.execute(
+                "SELECT valid_time_utc, temperature_2m, relative_humidity_2m, wind_speed_10m, precipitation, shortwave_radiation,"
+                " et0_fao_evapotranspiration, soil_moisture_0_to_7cm, soil_moisture_7_to_28cm, soil_moisture_28_to_100cm"
+                f" FROM {table} WHERE run_id=%s ORDER BY valid_time_utc", (run_id,)).fetchall()
+            issues = c.execute("SELECT issue_type, variable, valid_time_utc, value, detail, rejected FROM data_quality_issues"
+                               " WHERE run_id=%s ORDER BY issue_id", (run_id,)).fetchall()
+        return {"run": run, "hours": hours, "issues": issues}
+
     @app.get("/api/ruleset")
     def ruleset(version: str = "v1"):
         with conn() as c:
