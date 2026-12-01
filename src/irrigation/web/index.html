@@ -133,6 +133,55 @@
   .formula { font:600 17px/1.5 var(--display); background:var(--soft); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin:0 0 16px; overflow-wrap:anywhere; }
   .empty { border:1px dashed var(--line); border-radius:12px; padding:22px; color:var(--muted); text-align:center; }
   .err { color:var(--bad); }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 18px; }
+  .tabs button { background:var(--soft); color:var(--fg); border:1px solid var(--line); font-weight:600; border-radius:999px; padding:6px 16px; min-height:38px; }
+  .tabs button[aria-selected=true] { background:var(--fg); color:var(--bg); border-color:var(--fg); }
+  .balance { display:grid; grid-template-columns:repeat(9,auto); gap:8px; align-items:stretch; justify-content:start; margin-bottom:18px; overflow-x:auto; }
+  .bal { background:var(--soft); border:1px solid var(--line); border-radius:12px; padding:10px 14px; min-width:8.5em; }
+  .bal b { display:block; font:650 24px/1.15 var(--display); font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .bal span { font-size:13px; color:var(--muted); }
+  .bal.res { border-color:var(--fg); } .bal.res.CONSIDER b { color:var(--consider); } .bal.res.POSTPONE b { color:var(--postpone); } .bal.res.REVIEW b { color:var(--review); }
+  .op { align-self:center; font:600 22px var(--display); color:var(--muted); padding:0 2px; }
+  @media (max-width:900px) { .balance { grid-template-columns:repeat(2,minmax(0,1fr)); } .op { display:none; } }
+  .detail { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:20px; }
+  @media (max-width:900px) { .detail { grid-template-columns:minmax(0,1fr); } }
+  .chartbox { background:var(--soft); border:1px solid var(--line); border-radius:12px; padding:14px 16px 10px; margin-bottom:14px; }
+  .chartbox h3, .prov h3 { font:650 16px/1.3 var(--display); margin:0; }
+  .keys { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:13px; color:var(--muted); margin:4px 0 6px; }
+  .keys i { display:inline-block; width:14px; height:3px; border-radius:2px; vertical-align:middle; margin-right:6px; }
+  .keys i.bar { height:10px; width:8px; }
+  .chart { position:relative; height:200px; }
+  .chart svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .chart text { font:12px system-ui,sans-serif; fill:var(--muted); }
+  .chart .grid { stroke:var(--line); }
+  .chart .now { stroke:var(--fg); stroke-dasharray:3 3; }
+  .prov { background:var(--soft); border:1px solid var(--line); border-radius:12px; padding:14px 16px; align-self:start; }
+  .prov dl { margin:10px 0 0; display:grid; gap:8px; }
+  .prov dt { font-size:12px; color:var(--muted); } .prov dd { margin:0; font-size:14px; font-weight:600; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+  .prov code { font:13px ui-monospace,Consolas,monospace; }
+  .timeline { display:grid; grid-template-columns:repeat(var(--days),minmax(0,1fr)); gap:3px; margin:14px 0 6px; }
+  .timeline i { height:34px; border-radius:4px; position:relative; }
+  .timeline i.train { background:color-mix(in srgb,var(--water) 70%,var(--bg)); } .timeline i.validation { background:color-mix(in srgb,var(--review) 75%,var(--bg)); }
+  .timeline i.test { background:color-mix(in srgb,var(--postpone) 75%,var(--bg)); } .timeline i.embargo { background:repeating-linear-gradient(135deg,var(--line) 0 4px,transparent 4px 8px); border:1px solid var(--line); }
+  .timeline i.past { opacity:1; } .timeline i.future { opacity:.45; }
+  .timeline i.today { outline:2px solid var(--fg); outline-offset:2px; }
+  .tlabels { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); }
+  .bars { display:grid; gap:10px; margin-top:6px; }
+  .brow { display:grid; grid-template-columns:7em minmax(0,1fr) 4.5em; gap:12px; align-items:center; font-size:14px; }
+  .brow .track { height:12px; border-radius:6px; background:color-mix(in srgb,var(--fg) 10%,transparent); position:relative; overflow:hidden; }
+  .brow .track i { position:absolute; inset:0 auto 0 0; background:var(--water); border-radius:6px; }
+  .brow .v { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .issues { margin:14px 0 0; padding:0; list-style:none; display:grid; gap:6px; }
+  .issues li { display:flex; justify-content:space-between; gap:12px; font-size:14px; border-bottom:1px solid var(--line); padding:6px 0; }
+  .pipe { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:18px 0 22px; counter-reset:step; }
+  @media (max-width:800px) { .pipe { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .pipe div { position:relative; background:var(--soft); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .pipe b { display:block; font:650 15px/1.3 var(--display); }
+  .pipe span { font-size:13px; color:var(--muted); }
+  .pipe div::before { counter-increment:step; content:counter(step); position:absolute; right:12px; top:10px; font:700 13px var(--display); color:var(--muted); }
+  .whatif { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:20px; align-items:start; }
+  @media (max-width:860px) { .whatif { grid-template-columns:minmax(0,1fr); } }
+  #pvOut { margin-top:0; }
   /* WCAG 2.2 AA: visible focus everywhere (2.4.7), skip link (2.4.1), no motion for users who ask (2.3.3) */
   :focus-visible { outline:3px solid #7cb8f5; outline-offset:2px; }
   .skip { position:absolute; left:12px; top:-60px; z-index:10; background:#fff; color:#0b100d; padding:10px 16px; border-radius:8px; font-weight:650; }
@@ -176,6 +225,43 @@
   </div>
 </header>
 <main class="wrap" id="main" tabindex="-1">
+  <section class="sec" aria-labelledby="h-detail">
+    <h2 id="h-detail">Inside each forecast</h2>
+    <p class="lead">How tomorrow's answer is reached for one site: the water balance, the next three days of weather and soil water, and where the data came from.</p>
+    <div class="tabs" role="tablist" id="tabs" aria-label="Choose a site"></div>
+    <div id="balance" class="balance" aria-live="polite"></div>
+    <div class="detail">
+      <div>
+        <div class="chartbox"><h3>Evaporation demand and rain, next 72 hours</h3>
+          <div class="keys"><span><i style="background:#d97706"></i>ET0, mm per hour</span><span><i class="bar" style="background:var(--water)"></i>Rain, mm per hour</span><span>Dashed line: now · day labels in Tashkent time</span></div>
+          <div class="chart" id="chWeather" role="img" aria-label="Hourly ET0 and rain for the next 72 hours"></div></div>
+        <div class="chartbox"><h3>Soil water by depth</h3>
+          <div class="keys"><span><i style="background:#60a5fa"></i>0–7 cm</span><span><i style="background:#22c55e"></i>7–28 cm</span><span><i style="background:#a16207"></i>28–100 cm</span><span>m³ of water per m³ of soil</span></div>
+          <div class="chart" id="chSoil" role="img" aria-label="Hourly soil moisture at three depths"></div></div>
+      </div>
+      <aside class="prov" aria-labelledby="h-prov"><h3 id="h-prov">Where this number comes from</h3>
+        <p class="small" style="margin:4px 0 0">Every value can be traced back to one stored API response.</p>
+        <dl id="prov"></dl></aside>
+    </div>
+  </section>
+
+  <section class="sec two" aria-labelledby="h-progress">
+    <div>
+      <h2 id="h-progress">Study progress</h2>
+      <p class="lead">The study runs for 27 days. The rule is tuned on the first part, checked on the middle and tested once on the last days.</p>
+      <div id="timeline"></div>
+      <h3 style="font:650 16px/1.3 var(--display);margin:22px 0 4px">Usable days per site</h3>
+      <p class="small" style="margin:0 0 6px">A day counts when its forecast was collected in time and passed every check.</p>
+      <div id="perSite" class="bars"></div>
+    </div>
+    <div>
+      <h2>Can the data be trusted?</h2>
+      <p class="lead">Enough clean data is needed before any result counts. The last figure shows how often forecast-based advice matches advice from the later, corrected weather.</p>
+      <div id="quality" class="figs"></div>
+      <div id="qualityNote" class="small" style="margin-top:8px"></div>
+      <ul class="issues" id="issues"></ul>
+    </div>
+  </section>
 
   <section class="sec" aria-labelledby="h-history">
     <div class="sechead"><div><h2 id="h-history">Advice history</h2><p class="lead" style="margin-bottom:0">Every decision saved after the 18:00 Tashkent cutoff, with the numbers it used.</p></div>
@@ -183,10 +269,10 @@
     <div id="stored" class="scroll"></div>
   </section>
 
-  <section class="sec two" aria-label="Rule preview and data quality">
-    <div>
-      <h2>Try your own numbers</h2>
-      <p class="lead">Move the sliders to see what the same rule would decide. Nothing is saved.</p>
+  <section class="sec" aria-labelledby="h-whatif">
+    <h2 id="h-whatif">Try your own numbers</h2>
+    <p class="lead">Move the sliders to see what the same rule would decide. Nothing is saved.</p>
+    <div class="whatif">
       <div class="card">
       <form id="pv">
         <label class="slider">Evaporation demand (ET0)<output id="o_et0">3.0 mm/day</output><input name="et0" type="range" min="0" max="10" step="0.1" value="3.0"></label>
@@ -195,19 +281,23 @@
         <label class="slider">Soil water, 7–28 cm<output id="o_s2">0.18 m³/m³</output><input name="s2" type="range" min="0" max="0.5" step="0.01" value="0.18"></label>
         <label class="slider">Soil water, 28–100 cm<output id="o_s3">0.18 m³/m³</output><input name="s3" type="range" min="0" max="0.5" step="0.01" value="0.18"></label>
         <button>Show the decision</button></form>
-      <div id="pvOut" class="muted">The decision and its numbers appear here.</div>
       </div>
-    </div>
-    <div>
-      <h2>Can the data be trusted?</h2>
-      <p class="lead">Enough clean data is needed before any result counts. The last figure shows how often forecast-based advice matches advice from the later, corrected weather.</p>
-      <div id="quality" class="figs"></div>
-      <div id="qualityNote" class="small" style="margin-top:8px"></div>
+      <div id="pvOut" class="muted">The decision and its numbers appear here.</div>
     </div>
   </section>
 
   <section class="sec" id="rules" aria-labelledby="h-rules"><h2 id="h-rules">How the advice is worked out</h2>
     <p class="lead">Rules v1 use the FAO-56 soil water balance. If tomorrow's depletion passes RAW, watering is advised. The values below assume early-stage winter wheat on loam; replace them with field measurements before real use.</p>
+    <div class="pipe" aria-label="Data pipeline">
+      <div><b>Open-Meteo API</b><span>Hourly forecast for each site: weather, ET0 and soil water at three depths</span></div>
+      <div><b>Hourly collection</b><span>GitHub Actions at :05 UTC; one snapshot per site and hour, retries are idempotent</span></div>
+      <div><b>Raw store</b><span>Every response saved unchanged, gzip + SHA-256, listed in a manifest</span></div>
+      <div><b>Validation</b><span>Range checks; failed values are logged as quality issues, never silently fixed</span></div>
+      <div><b>PostgreSQL 16</b><span>Append-only tables; the database can be rebuilt from the raw store</span></div>
+      <div><b>Daily features</b><span>At the 18:00 Tashkent cutoff: root-zone water, ET0 and rain for the next day</span></div>
+      <div><b>Rules v1</b><span>FAO-56 water balance gives Water, Wait or Check data, with the reason</span></div>
+      <div><b>Advice + evidence</b><span>Stored with snapshot hash and code version; served here and at /docs</span></div>
+    </div>
     <p class="formula">Depletion tomorrow = depletion today + crop water use (Kc × ET0) − rain</p>
     <div id="ruleset"></div></section>
 </main>
@@ -291,7 +381,7 @@ function select(name) {
   focus = name === focus ? null : name;
   document.querySelectorAll(".site[data-site]").forEach(el => el.classList.toggle("on", el.dataset.site === focus));
   $("back").classList.toggle("show", !!focus); $("hint").style.opacity = focus ? 0 : 1;
-  if (focus) { showPanel(focus); flyTo(regionBox(focus)); } else { $("panel").className = "panel"; flyTo(FULL); }
+  if (focus) { showPanel(focus); flyTo(regionBox(focus)); if (tab !== focus) showDetail(focus); } else { $("panel").className = "panel"; flyTo(FULL); }
 }
 $("map").addEventListener("click", ev => { const t = ev.target.closest("[data-site]"); if (t) select(t.dataset.site); else if (focus) select(focus); });
 $("map").addEventListener("keydown", ev => { const t = ev.target.closest(".pinG"); if (t && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); select(t.dataset.site); } });
@@ -327,7 +417,7 @@ async function loadLive() {
         ${meter(d.dr1_mm, d.raw_mm, c)}
         <div class="small">${d.dr1_mm != null ? `Dryness on ${esc(d.target_date)}: <b>${n(d.dr1_mm)}</b> of ${n(d.raw_mm)} mm limit` : `For ${esc(d.target_date)}`}</div>
         <div class="small">${esc(d.recommendation)} · ${esc(d.reason_code)} · forecast from ${d.snapshot_received_at_utc ? esc(d.snapshot_received_at_utc.slice(0,16).replace("T"," ")) + " UTC" : "none"}</div></div>`);
-      finding();
+      finding(); if (!tab && s.name === sites[0].name) showDetail(s.name); else if (tab === s.name) renderBalance();
     } catch (e) { box.insertAdjacentHTML("beforeend", `<div class="site err"><span class="nm">${esc(s.name)}</span><div class="small err">${esc(e.message)}</div></div>`); }
   }
 }
@@ -336,6 +426,90 @@ async function loadStored() {
   $("stored").innerHTML = rows.length ? `<table><caption class="sr">Stored advice by site and date</caption><thead><tr><th scope="col">Site</th><th scope="col">Date</th><th scope="col">Advice</th><th scope="col">Why</th><th scope="col" class="n">Dryness mm</th><th scope="col" class="n">Limit (RAW) mm</th></tr></thead><tbody>` +
     rows.map(r => `<tr><td>${esc(r.site)}</td><td>${esc(r.target_date)}</td><td>${badge(r.recommendation)}</td><td>${esc(r.reason_code)}</td><td class="n">${n(r.dr1_mm)}</td><td class="n">${n(r.raw_mm)}</td></tr>`).join("") + "</tbody></table>"
     : '<div class="empty">No advice stored yet. The first decision is saved this evening after 18:00 Tashkent time.</div>';
+}
+// ---------- forecast detail ----------
+let tab = null;
+const TZ = 5;  // Asia/Tashkent is UTC+5 all year
+function renderTabs() {
+  $("tabs").innerHTML = mapSites.map(s => `<button type="button" role="tab" aria-selected="${s.name === tab}" data-tab="${esc(s.name)}">${esc(s.name)}</button>`).join("");
+}
+$("tabs").addEventListener("click", ev => { const b = ev.target.closest("[data-tab]"); if (b) showDetail(b.dataset.tab); });
+function renderBalance() {
+  const d = live[tab]; if (!d) { $("balance").innerHTML = ""; return; }
+  const c = cls(d.recommendation);
+  if (d.dr1_mm == null) { $("balance").innerHTML = `<div class="bal res ${c}"><b>${esc(LABEL[c])}</b><span>${esc(d.reason_code)}${d.detail ? " · " + esc(d.detail) : ""}</span></div>`; return; }
+  $("balance").innerHTML =
+    `<div class="bal"><b>${n(d.dr0_mm)} mm</b><span>dry already today</span></div><span class="op">+</span>` +
+    `<div class="bal"><b>${n(d.etc_mm, 2)} mm</b><span>crop water use tomorrow</span></div><span class="op">−</span>` +
+    `<div class="bal"><b>${n(d.pe_mm, 1)} mm</b><span>useful rain</span></div><span class="op">=</span>` +
+    `<div class="bal res ${c}"><b>${n(d.dr1_mm)} mm</b><span>dry tomorrow</span></div><span class="op">${d.dr1_mm >= d.raw_mm ? "≥" : "&lt;"}</span>` +
+    `<div class="bal"><b>${n(d.raw_mm)} mm</b><span>stress limit (RAW) → ${esc(LABEL[c])}</span></div>`;
+}
+let fc = null;
+async function showDetail(name) {
+  tab = name; renderTabs(); renderBalance();
+  try { fc = await api(`/api/forecast/${encodeURIComponent(name)}?hours=84`); } catch (e) { fc = null; $("prov").innerHTML = `<dd class="err">${esc(e.message)}</dd>`; }
+  if (tab !== name) return;
+  drawCharts();
+  if (fc) { const r = fc.snapshot, t = iso => esc(String(iso).slice(0, 16).replace("T", " ")) + " UTC";
+    $("prov").innerHTML = `<div><dt>Snapshot</dt><dd>#${esc(r.run_id)} · ${esc(r.status)} · ${esc(r.n_rows)} hourly rows</dd></div>` +
+      `<div><dt>Received</dt><dd>${t(r.received_at_utc)} (${esc(ago(r.received_at_utc))} ago)</dd></div>` +
+      `<div><dt>Collection slot</dt><dd>${t(r.requested_at_utc)}</dd></div>` +
+      `<div><dt>Weather model</dt><dd>${esc(r.model)}</dd></div>` +
+      `<div><dt>SHA-256 of the raw response</dt><dd><code title="${esc(r.response_sha256)}">${esc(r.response_sha256.slice(0, 16))}…</code></dd></div>` +
+      `<div><dt>Code version</dt><dd><code>${esc(String(r.code_version).slice(0, 12))}</code></dd></div>` +
+      `<div><dt>Missing / rejected values</dt><dd>${esc(r.n_missing_values)} / ${esc(r.n_rejected_values)}</dd></div>` +
+      `<div><dt>Licence</dt><dd>${esc(r.attribution)}</dd></div>`; }
+}
+function chart(el, rows, cfg) {  // hourly chart: optional bars + lines on a shared time axis
+  const W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
+  if (!rows || !rows.length) { el.innerHTML = '<p class="small">No forecast stored yet.</p>'; return; }
+  const m = { l:44, r:10, t:10, b:24 }, iw = W - m.l - m.r, ih = H - m.t - m.b, N = rows.length;
+  const X = i => m.l + (i + .5) * iw / N, vals = [];
+  for (const k of [...cfg.lines.map(l => l.key), ...(cfg.bar ? [cfg.bar.key] : [])]) for (const r of rows) if (r[k] != null) vals.push(+r[k]);
+  let lo = cfg.min != null ? cfg.min : Math.min(...vals), hi = Math.max(cfg.floor || 0, ...vals);
+  if (cfg.min == null) { const pad = (hi - lo) * .15 || .02; lo = Math.max(0, lo - pad); hi += pad; }
+  const Y = v => m.t + ih - (v - lo) / (hi - lo || 1) * ih;
+  let g = `<svg viewBox="0 0 ${W} ${H}">`;
+  for (let k = 0; k <= 3; k++) { const v = lo + (hi - lo) * k / 3, y = Y(v);
+    g += `<line class="grid" x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${v.toFixed(cfg.dp)}</text>`; }
+  rows.forEach((r, i) => { const t = new Date(r.valid_time_utc), hl = (t.getUTCHours() + TZ) % 24;
+    if (hl === 0) { const x = m.l + i * iw / N, day = new Date(t.getTime() + TZ * 36e5);
+      g += `<line class="grid" x1="${x}" x2="${x}" y1="${m.t}" y2="${H - m.b}"/>`;
+      if (x < W - 40) g += `<text x="${x + 4}" y="${H - 6}">${day.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", timeZone:"UTC" })}</text>`; } });
+  if (cfg.bar) { const bw = Math.max(1, iw / N - 1);
+    rows.forEach((r, i) => { const v = +r[cfg.bar.key]; if (v > 0) g += `<rect x="${X(i) - bw / 2}" y="${Y(v)}" width="${bw}" height="${Y(lo) - Y(v)}" fill="${cfg.bar.color}" opacity=".85"/>`; }); }
+  for (const l of cfg.lines) { let d = "", pen = false;
+    rows.forEach((r, i) => { const v = r[l.key]; if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + "," + Y(+v).toFixed(1); pen = true; });
+    g += `<path d="${d}" fill="none" stroke="${l.color}" stroke-width="2.2" stroke-linejoin="round"/>`; }
+  const now = Date.now(), i0 = rows.findIndex(r => Date.parse(r.valid_time_utc) > now);
+  if (i0 > 0) { const x = m.l + i0 * iw / N; g += `<line class="now" x1="${x}" x2="${x}" y1="${m.t}" y2="${H - m.b}"/><text x="${x + 4}" y="${m.t + 10}">now</text>`; }
+  el.innerHTML = g + "</svg>";
+}
+function drawCharts() {
+  const rows = fc ? fc.hours : [];
+  chart($("chWeather"), rows, { lines:[{ key:"et0_fao_evapotranspiration", color:"#d97706" }], bar:{ key:"precipitation", color:"var(--water)" }, min:0, floor:.3, dp:2 });
+  chart($("chSoil"), rows, { lines:[{ key:"soil_moisture_0_to_7cm", color:"#60a5fa" }, { key:"soil_moisture_7_to_28cm", color:"#22c55e" }, { key:"soil_moisture_28_to_100cm", color:"#a16207" }], dp:2 });
+}
+const chartObserver = new ResizeObserver(() => drawCharts()); chartObserver.observe($("chWeather"));
+
+// ---------- study progress ----------
+async function loadStudy() {
+  const st = await api("/api/study"), q = await api("/api/quality");
+  const day = d => new Date(d + "T00:00:00Z"), iso = t => t.toISOString().slice(0, 10), days = [];
+  for (let t = day(st.start); t <= day(st.end); t = new Date(t.getTime() + 864e5)) days.push(iso(t));
+  const inR = (d, r) => d >= r[0] && d <= r[1], emb = new Set(st.embargo);
+  const part = d => emb.has(d) ? "embargo" : inR(d, st.train) ? "train" : inR(d, st.validation) ? "validation" : inR(d, st.test) ? "test" : "";
+  const fmt = d => day(d).toLocaleDateString("en-GB", { day:"numeric", month:"short", timeZone:"UTC" });
+  const left = days.filter(d => d > st.today_local).length;
+  $("timeline").innerHTML = `<div class="keys"><span><i class="bar" style="background:color-mix(in srgb,var(--water) 70%,var(--bg))"></i>Tuning</span><span><i class="bar" style="background:color-mix(in srgb,var(--review) 75%,var(--bg))"></i>Checking</span><span><i class="bar" style="background:color-mix(in srgb,var(--postpone) 75%,var(--bg))"></i>Final test</span><span><i class="bar" style="background:var(--line)"></i>Gap day (embargo)</span></div>` +
+    `<div class="timeline" style="--days:${days.length}">${days.map(d => `<i class="${part(d)} ${d < st.today_local ? "past" : d === st.today_local ? "today" : "future"}" title="${fmt(d)}: ${part(d) || "outside"}"></i>`).join("")}</div>` +
+    `<div class="tlabels"><span>${fmt(st.start)}</span><span>${days.includes(st.today_local) ? `Today, ${fmt(st.today_local)} · ${left} days to go` : ""}</span><span>${fmt(st.end)}</span></div>`;
+  const need = st.min_dates_per_site;
+  $("perSite").innerHTML = Object.entries(q.usable_by_site).map(([k, v]) => `<div class="brow"><span>${esc(k)}</span><span class="track"><i style="width:${Math.min(100, 100 * v / need).toFixed(1)}%"></i></span><span class="v">${esc(v)} / ${need}</span></div>`).join("");
+  const WHAT = { all_null_variable:"A variable was empty for a whole snapshot", out_of_range:"Value outside its physical range", non_numeric:"Value was not a number", structural:"Response was missing expected fields", http_error:"API returned an error", network_error:"Network failure while collecting" };
+  $("issues").innerHTML = q.issues.length ? q.issues.map(i => `<li><span>${esc(WHAT[i.issue_type] || i.issue_type)} <span class="small">(${esc(i.issue_type)})</span></span><b>${esc(i.n)}</b></li>`).join("")
+    : '<li><span>No data-quality issues logged</span><b>0</b></li>';
 }
 async function loadQuality() {
   const [q, a] = await Promise.all([api("/api/quality"), api("/api/agreement")]);
@@ -372,11 +546,11 @@ function finding() {  // one-sentence headline from tomorrow's advice
   if (groups.REVIEW.length) parts.push(`<span class="r">check the data for ${esc(list(groups.REVIEW))}</span>`);
   $("finding").innerHTML = `${esc(day)}: ${parts.join("; ")}.`;
 }
-$("refresh").onclick = () => { loadHealth(); loadLive(); loadStored(); loadQuality(); };
+$("refresh").onclick = () => { loadHealth(); loadLive(); loadStored(); loadQuality(); loadStudy(); if (tab) showDetail(tab); };
 $("basis").onchange = loadStored;
 $("collect").onclick = async ev => { const b = ev.target; b.disabled = true; $("liveMsg").textContent = "Collecting…";
   try { await api("/api/collect", { method:"POST" }); $("refresh").click(); } catch (e) { $("liveMsg").textContent = e.message; } finally { b.disabled = false; } };
-loadHealth(); loadLive(); loadStored(); loadQuality(); loadRules(); $("pv").requestSubmit();
+loadHealth(); loadLive(); loadStored(); loadQuality(); loadStudy(); loadRules(); $("pv").requestSubmit();
 </script>
 </body>
 </html>

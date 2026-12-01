@@ -81,6 +81,33 @@ def create_app(settings: Settings | None = None, fetcher: Fetcher = openmeteo.fe
         with conn() as c:
             return c.execute("SELECT site_id, name, region, latitude, longitude, timezone FROM sites ORDER BY site_id").fetchall()
 
+    @app.get("/api/study")
+    def study_window():
+        """Study window and its partitions (config/study.json), for the dashboard timeline."""
+        return {"start": study.start, "end": study.end, "train": study.train, "embargo": study.embargo,
+                "validation": study.validation, "test": study.test, "min_dates_per_site": study.min_dates_per_site,
+                "min_usable_site_days": study.min_usable_site_days, "today_local": local_date(now_fn())}
+
+    @app.get("/api/forecast/{site}")
+    def forecast(site: str, hours: int = Query(72, ge=1, le=240)):
+        """Hourly values of the newest stored forecast snapshot (received <= now) with its provenance."""
+        now = now_fn()
+        with conn() as c:
+            s = site_row(c, site)
+            run = c.execute(
+                "SELECT run_id, received_at_utc, requested_at_utc, model, response_sha256, code_version, attribution, status, n_rows,"
+                " n_missing_values, n_rejected_values FROM collection_runs WHERE site_id=%s AND endpoint='forecast'"
+                " AND status IN ('ok','partial') AND received_at_utc <= %s ORDER BY received_at_utc DESC LIMIT 1",
+                (s["site_id"], now)).fetchone()
+            if run is None:
+                raise HTTPException(404, f"no stored forecast for {s['name']} yet")
+            rows = c.execute(
+                "SELECT valid_time_utc, temperature_2m, precipitation, et0_fao_evapotranspiration, soil_moisture_0_to_7cm,"
+                " soil_moisture_7_to_28cm, soil_moisture_28_to_100cm FROM hourly_forecasts"
+                " WHERE run_id=%s AND valid_time_utc >= %s ORDER BY valid_time_utc LIMIT %s",
+                (run["run_id"], now - timedelta(hours=12), hours)).fetchall()
+        return {"site": s["name"], "snapshot": run, "hours": rows}
+
     @app.get("/api/ruleset")
     def ruleset(version: str = "v1"):
         with conn() as c:

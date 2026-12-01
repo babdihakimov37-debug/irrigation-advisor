@@ -45,6 +45,18 @@ def test_sites_and_ruleset(api):
     assert api.get("/api/ruleset", params={"version": "v9"}).status_code == 404
 
 
+def test_study_and_forecast_series_with_provenance(api, ready_db):
+    study = ready_db[2]
+    st = api.get("/api/study").json()
+    assert st["start"] == study.start.isoformat() and st["end"] == study.end.isoformat() and st["min_usable_site_days"] == study.min_usable_site_days
+    f = api.get("/api/forecast/gulistan", params={"hours": 48}).json()
+    snap = f["snapshot"]
+    assert f["site"] == "Gulistan" and len(snap["response_sha256"]) == 64 and snap["received_at_utc"] <= "2026-11-20T12:30:00+00:00"
+    assert 0 < len(f["hours"]) <= 48 and {"et0_fao_evapotranspiration", "precipitation", "soil_moisture_0_to_7cm"} <= set(f["hours"][0])
+    assert api.get("/api/forecast/Atlantis").status_code == 404
+    assert api.get("/api/forecast/Fergana", params={"hours": 0}).status_code == 422
+
+
 def test_preview_returns_decision_with_numbers(api):
     dry = api.post("/api/preview", json={"et0_mm_day": 3.0, "precip_mm": 0, "soil_moisture": [0.1, 0.1, 0.1]}).json()
     assert dry["recommendation"] == "CONSIDER IRRIGATION" and dry["dr1_mm"] >= dry["raw_mm"]
