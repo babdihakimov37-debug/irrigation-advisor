@@ -33,7 +33,6 @@
   .finding { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:end; justify-content:space-between; margin:30px 0 14px; padding-top:22px; border-top:1px solid #222c26; }
   .finding h2 { font:650 clamp(20px,2.3vw,26px)/1.2 var(--display); letter-spacing:-.015em; max-width:46ch; }
   .finding h2 .w { color:#7cb8f5; } .finding h2 .p { color:#4ade80; } .finding h2 .r { color:#f0b44c; }
-  .actions { display:flex; gap:8px; }
   h2 { font:650 24px/1.2 var(--display); letter-spacing:-.015em; margin:0; }
   .sec { padding:44px 0; border-bottom:1px solid var(--line); }
   .sec:last-child { border-bottom:0; }
@@ -243,8 +242,7 @@
     </div>
     <div class="stats" id="stats" aria-live="polite"></div>
   </div>
-  <div class="finding"><h2 id="finding" aria-live="polite">Tomorrow at the four study sites</h2>
-    <div class="actions"><button id="refresh" class="ghost">Refresh</button><button id="collect">Collect now</button></div></div>
+  <div class="finding"><h2 id="finding" aria-live="polite">Tomorrow at the four study sites</h2></div>
     <div class="first">
       <div>
         <div class="map" id="mapBox"><div id="map" role="group" aria-label="Map of Uzbekistan with the four study regions; select a site to zoom in"></div>
@@ -611,10 +609,7 @@ function finding() {  // one-sentence headline from tomorrow's advice
   if (groups.REVIEW.length) parts.push(`<span class="r">check the data for ${esc(list(groups.REVIEW))}</span>`);
   $("finding").innerHTML = `${esc(day)}: ${parts.join("; ")}.`;
 }
-$("refresh").onclick = () => { loadHealth(); loadLive(); loadStored(); loadQuality(); loadStudy(); if (tab) showDetail(tab); };
 $("basis").onchange = loadStored;
-$("collect").onclick = async ev => { const b = ev.target; b.disabled = true; $("liveMsg").textContent = "Collecting…";
-  try { await api("/api/collect", { method:"POST" }); $("refresh").click(); } catch (e) { $("liveMsg").textContent = e.message; } finally { b.disabled = false; } };
 // ---------- data log (#data) ----------
 const PAGE = 50; let dOffset = 0, dTotal = 0, dLoaded = false;
 const ts = v => v ? esc(String(v).slice(0, 16).replace("T", " ")) : "–";
