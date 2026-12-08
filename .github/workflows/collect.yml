@@ -35,6 +35,7 @@ jobs:
       DATABASE_URL: postgresql://irrigation:irrigation_local_pw@localhost:5432/irrigation
       RAW_DIR: data/raw
       REQUEST_DELAY_S: "1.0"
+      HTTP_TIMEOUT_S: "90"  # archive requests for the whole study window regularly took > 30 s (ReadTimeout, 1-7 Dec)
     steps:
       # latest default branch, not the trigger commit: a run queued behind another one must see that run's data
       - uses: actions/checkout@v7

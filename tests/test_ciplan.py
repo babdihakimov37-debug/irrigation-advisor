@@ -47,8 +47,11 @@ def test_previous_hour_does_not_count_and_archive_files_are_not_forecasts():
 def test_archive_due_from_07z_once_per_utc_day():
     now = datetime(2026, 12, 2, 9, 25, tzinfo=UTC)
     assert ciplan.plan([], now, SITES)["archive"]
-    done = [entry("Fergana", datetime(2026, 12, 2, 8, 27, tzinfo=UTC), "archive-best_match")]
+    t = datetime(2026, 12, 2, 8, 27, tzinfo=UTC)
+    done = [entry(s, t, k) for s in SITES for k in ciplan.ARCHIVE_KINDS]
     assert not ciplan.plan(done, now, SITES)["archive"]
+    # one request timed out (Fergana era5): the next run retries instead of leaving the day incomplete
+    assert ciplan.plan([e for e in done if not (e["site"] == "Fergana" and "era5" in e["path"])], now, SITES)["archive"]
     yesterday = [entry("Fergana", datetime(2026, 12, 1, 7, 6, tzinfo=UTC), "archive-best_match")]
     assert ciplan.plan(yesterday, now, SITES)["archive"]
 

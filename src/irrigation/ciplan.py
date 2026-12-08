@@ -25,6 +25,9 @@ from .sites import SITES
 
 UTC = timezone.utc
 ARCHIVE_HOUR_UTC = 7  # the daily archive retrieval is due from this UTC hour (same as the local scheduler, 07:00Z)
+# the archive counts as done for the day only when every site has both models; a run where one request timed out
+# (seen almost daily since 1 Dec) is retried by the next run instead of leaving that site without a later version
+ARCHIVE_KINDS = ("archive-best_match", "archive-era5")
 
 
 def current_slot(now: datetime) -> datetime:
@@ -48,7 +51,7 @@ def read_manifest(path: Path) -> list[dict]:
 
 def _kind(entry: dict) -> str:
     name = entry.get("path", "").rsplit("/", 1)[-1]
-    return name.split("_", 1)[0]  # "forecast", "archive-best_match", "archive-era5"
+    return name.rsplit("_", 2)[0]  # "<kind>_<HHMM>Z_<hash>.json.gz" -> "forecast", "archive-best_match", "archive-era5"
 
 
 def _slot(entry: dict) -> datetime | None:
@@ -65,8 +68,9 @@ def plan(entries: list[dict], now: datetime, sites: tuple[str, ...] | None = Non
     have = {e.get("site") for e in entries if _kind(e) == "forecast" and _slot(e) == slot}
     missing = [s for s in sites if s not in have]
     today = now.astimezone(UTC).date()
-    archive_done = any(_kind(e).startswith("archive") and _slot(e) is not None and _slot(e).date() == today
-                       for e in entries)
+    archive_have = {(e.get("site"), _kind(e)) for e in entries
+                    if _kind(e) in ARCHIVE_KINDS and _slot(e) is not None and _slot(e).date() == today}
+    archive_done = all((s, k) in archive_have for s in sites for k in ARCHIVE_KINDS)
     return {
         "slot": slot.isoformat(),
         "missing_sites": missing,
