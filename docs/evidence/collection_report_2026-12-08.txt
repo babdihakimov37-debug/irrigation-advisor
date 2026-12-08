@@ -1,0 +1,86 @@
+# irrigation report + S4 + per-day H1 freshness, generated 2026-12-08 ~10:35Z from commit d5e979594031214de5ede8e4367c0f90755be1a2
+DATA COLLECTION REPORT  (2026-12-08 10:42Z)
+================================================================
+forecast snapshots : 153 stored, 0 failed  (14688 hourly rows)
+archive retrievals : 56 stored, 0 failed  (44 later estimates)
+
+S1  completeness of hourly snapshots (local days up to today)
+  Fergana    27/216 slots (12.5%)   incomplete days: 11-30:3/24, 12-01:1/24, 12-02:5/24, 12-03:1/24, 12-04:2/24, 12-05:3/24 ...
+  Gulistan   29/216 slots (13.4%)   incomplete days: 11-30:3/24, 12-01:1/24, 12-02:5/24, 12-03:3/24, 12-04:2/24, 12-05:3/24 ...
+  Samarkand  30/216 slots (13.9%)   incomplete days: 11-30:4/24, 12-01:1/24, 12-02:5/24, 12-03:3/24, 12-04:2/24, 12-05:3/24 ...
+  Urgench    31/216 slots (14.4%)   incomplete days: 11-30:4/24, 12-01:1/24, 12-02:6/24, 12-03:3/24, 12-04:2/24, 12-05:3/24 ...
+
+S2  day-ahead data target (usable site-days; usable = fresh snapshot, >=22 valid hours, soil at cutoff)
+  target dates whose cutoff has passed: 9 of 27
+  Fergana    5/9 usable   (objective O1: >= 24 of 27)
+  Gulistan   6/9 usable   (objective O1: >= 24 of 27)
+  Samarkand  6/9 usable   (objective O1: >= 24 of 27)
+  Urgench    7/9 usable   (objective O1: >= 24 of 27)
+  TOTAL      24/36 usable   (objective O1: >= 96 of 108)
+
+S6  rejected / flagged values
+  Samarkand  all_null_variable  temperature_2m               n=4 rejected=0
+  Samarkand  all_null_variable  et0_fao_evapotranspiration   n=4 rejected=0
+  Gulistan   all_null_variable  temperature_2m               n=3 rejected=0
+  Gulistan   all_null_variable  et0_fao_evapotranspiration   n=3 rejected=0
+  Urgench    all_null_variable  et0_fao_evapotranspiration   n=3 rejected=0
+  Urgench    all_null_variable  temperature_2m               n=3 rejected=0
+  Fergana    all_null_variable  temperature_2m               n=1 rejected=0
+  Fergana    all_null_variable  et0_fao_evapotranspiration   n=1 rejected=0
+
+## S4 recommendation distribution
+site | basis | recommendation | reason_code | n_days | pct_of_site_basis
+Fergana | forecast | POSTPONE IRRIGATION | ADEQUATE_MOISTURE | 5 | 55.6
+Fergana | forecast | REVIEW FIELD CONDITIONS | STALE | 4 | 44.4
+Fergana | later_version | POSTPONE IRRIGATION | ADEQUATE_MOISTURE | 8 | 100.0
+Gulistan | forecast | POSTPONE IRRIGATION | ADEQUATE_MOISTURE | 6 | 66.7
+Gulistan | forecast | REVIEW FIELD CONDITIONS | STALE | 3 | 33.3
+Gulistan | later_version | POSTPONE IRRIGATION | ADEQUATE_MOISTURE | 8 | 100.0
+Samarkand | forecast | POSTPONE IRRIGATION | ADEQUATE_MOISTURE | 6 | 66.7
+Samarkand | forecast | REVIEW FIELD CONDITIONS | STALE | 3 | 33.3
+Samarkand | later_version | POSTPONE IRRIGATION | ADEQUATE_MOISTURE | 8 | 100.0
+Urgench | forecast | CONSIDER IRRIGATION | DEPLETION_AT_OR_ABOVE_RAW | 7 | 77.8
+Urgench | forecast | REVIEW FIELD CONDITIONS | STALE | 2 | 22.2
+Urgench | later_version | CONSIDER IRRIGATION | DEPLETION_AT_OR_ABOVE_RAW | 7 | 87.5
+Urgench | later_version | REVIEW FIELD CONDITIONS | BORDERLINE | 1 | 12.5
+
+## H1 snapshot age at cutoff (hours; STALE if > 6)
+SET
+name | target_date | usable | age_h
+Fergana | 2026-11-30 | t | 1.2
+Gulistan | 2026-11-30 | t | 1.2
+Samarkand | 2026-11-30 | t | 1.2
+Urgench | 2026-11-30 | t | 1.2
+Fergana | 2026-12-01 | f | 9.4
+Gulistan | 2026-12-01 | f | 9.4
+Samarkand | 2026-12-01 | f | 9.4
+Urgench | 2026-12-01 | f | 9.4
+Fergana | 2026-12-02 | f | 7.8
+Gulistan | 2026-12-02 | f | 7.8
+Samarkand | 2026-12-02 | f | 7.8
+Urgench | 2026-12-02 | f | 7.8
+Fergana | 2026-12-03 | f | 6.1
+Gulistan | 2026-12-03 | f | 6.1
+Samarkand | 2026-12-03 | f | 6.1
+Urgench | 2026-12-03 | t | 5.8
+Fergana | 2026-12-04 | f | 15.2
+Gulistan | 2026-12-04 | t | 1.8
+Samarkand | 2026-12-04 | t | 1.8
+Urgench | 2026-12-04 | t | 1.8
+Fergana | 2026-12-05 | t | 2.2
+Gulistan | 2026-12-05 | t | 2.2
+Samarkand | 2026-12-05 | t | 2.2
+Urgench | 2026-12-05 | t | 2.2
+Fergana | 2026-12-06 | t | 2.9
+Gulistan | 2026-12-06 | t | 2.9
+Samarkand | 2026-12-06 | t | 2.9
+Urgench | 2026-12-06 | t | 2.9
+Fergana | 2026-12-07 | t | 1.9
+Gulistan | 2026-12-07 | t | 1.9
+Samarkand | 2026-12-07 | t | 1.9
+Urgench | 2026-12-07 | t | 1.9
+Fergana | 2026-12-08 | t | 4.3
+Gulistan | 2026-12-08 | t | 4.3
+Samarkand | 2026-12-08 | t | 4.3
+Urgench | 2026-12-08 | t | 4.3
+(36 строк)

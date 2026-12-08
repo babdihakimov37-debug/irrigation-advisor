@@ -48,6 +48,9 @@ Contents page follows.
   Open-Meteo Forecast API, no key, CC BY 4.0, fair use (≈ 100 calls/day). Evidence that data are your own:
   `data/raw/manifest.jsonl` (receipt time, URL, SHA-256, code version) and bot commits timestamped at collection.
   Minimum target O1: ≥ 96 usable site-days. Result: `<< from irrigation report >>`.
+  Interim (8 Dec, ADR-011): 24/36 usable. 12 site-days on 1–4 Dec are `STALE` because GitHub dropped scheduled runs,
+  so Fergana can reach at most 23/27. Report O1 per site honestly, and give the before/after usable share of the
+  external-trigger correction.
 * Database: tables, keys, CHECKs, append-only trigger, UNIQUE slot (idempotency), provenance fields
   (`migrations/001–003`). Seven queries S1–S7.
 * Pipeline: validation (reject + log, never impute), local-day aggregation, leakage-safe features (latest snapshot
@@ -55,7 +58,10 @@ Contents page follows.
 * Engineering choices, failures and corrections (cite evidence): ERA5-Land has no ET₀ → ERA5 (ADR-008); Windows
   time-zone display bug (`591b822`); cutoff offset defect found by T6 (CP3); sufficiency gate defect (ADR-009);
   duplicate slot handled by UNIQUE constraint (16 raw files, 12 stored snapshots on 28 Nov).
-  Collection gaps: `<< S1 completeness, failed runs >>`.
+  Collection gaps: `<< S1 completeness, failed runs >>` (interim: S1 12–14 % of hourly slots, 0 failed runs; every
+  run that started succeeded, so the trigger was the failure point). State why the gaps were **not** backfilled: brief
+  rules, receipt-time leakage control, and no soil moisture in Previous Runs (ADR-011). This is the documented
+  failure-correction sequence asked for in the Exceptional band.
 
 ## Report Section 3: Statistical Analysis, Modelling, Evaluation, Results and Interpretation (≈ 900 words, 5 marks)
 

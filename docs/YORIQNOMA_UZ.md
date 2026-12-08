@@ -30,6 +30,13 @@ taqiqlaydi. Shuning uchun hech qanday API kaliti qo'yilmaydi va qo'yish shart ha
 | O'rganish oynasi | 30 Noy – 26 Dek 2026 (ADR-007, +14 kun siljitilgan) |
 | Approval havolasi | **To'ldirilmagan**: `<< ... >>` (ADR-007, ADR-008, CHECKPOINT1.md 5-qator) |
 
+> **Yangilanish 2026-12-08 (ADR-011).** 36 site-day'dan 24 tasi yaroqli. 1–4-dekabrdagi 12 site-day `STALE` bo'ldi,
+> chunki cutoff'dan oldingi 6 soat ichida (07:00–13:00 UTC, Toshkent 12:00–18:00) birorta ham run boshlanmagan.
+> Shu sababli Fergana uchun O1 (≥ 24/27) endi bajarilmaydi. O'tgan kunlar **qayta yuklab olinmaydi**: brief buni
+> taqiqlaydi, Previous Runs API esa tuproq namligini bermaydi. 6 soatlik chegara ham o'zgartirilmaydi. Yechim:
+> cron-job.org'da 2 ta job (har soat + 08/10/12 UTC). Hisobotda buni "failure → correction" ketma-ketligi sifatida yozing.
+> Dalil: `docs/evidence/collection_report_2026-12-08.txt`.
+
 ### Bugun topilgan va tuzatilgan xatolar
 
 1. **Tahlil hech qachon ishga tushmas edi (ADR-009).** `analyze` "≥ 96 site-day, saytga ≥ 24 sana" shartini faqat

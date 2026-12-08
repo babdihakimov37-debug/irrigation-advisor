@@ -7,6 +7,11 @@
 # asks `python -m irrigation.ciplan` whether the current slot (HH:05 UTC) is already in the committed manifest; if it is,
 # the run stops after a few seconds and commits nothing, so each hourly slot is stored at most once per site.
 # See docs/decisions/ADR-010-redundant-collection-triggers.md.
+#
+# The window that matters most is 07:00-13:00 UTC: a target day is usable only if a snapshot arrives in the 6 h
+# before the 13:00 UTC cutoff (rule R0, stale_hours = 6). On 1-4 Dec 12 site-days were lost because no run started
+# in that window. External triggers (cron-job.org -> workflow_dispatch: hourly + 08/10/12 UTC) protect it, and missed
+# days are never backfilled (ADR-011).
 name: collect
 on:
   schedule:

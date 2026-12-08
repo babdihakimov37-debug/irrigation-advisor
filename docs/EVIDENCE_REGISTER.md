@@ -20,6 +20,7 @@ Do not move or recreate tags.
 | 2026-11-29 | `591b822` | DB session pinned to UTC (Windows server in Asia/Tashkent displayed wrong times) | 162 tests passed |
 | 2026-11-29 | this commit, ADR-009 | Data-sufficiency gate scaled to analysed partitions (old gate could never pass with real data); CP3/CP4 LO labels corrected | 3 new tests in `tests/test_analysis.py`; full suite |
 | 2026-11-29 | this commit, ADR-010 | Collection triggered 3×/hour with a duplicate guard (`irrigation.ciplan`), because GitHub started only 2 of ~17 hourly runs | 8 tests in `tests/test_ciplan.py`; full suite; Actions runs after the push |
+| 2026-12-08 | ADR-011 | Failure review: 12 of 36 site-days `STALE` (1–4 Dec), so O1 can no longer be met for Fergana. Decision: no backfill (brief + Previous Runs API has no soil moisture), keep the 6 h limit, external triggers hourly plus 08/10/12Z inside the cutoff window | `docs/evidence/collection_report_2026-12-08.txt`; live Previous Runs check in ADR-011 |
 
 ## Evidence chains (requirement → issue → commit → verification → closure)
 
@@ -35,4 +36,4 @@ the stage tags, commits, ADRs and tests. GitHub issues #1–#4 were opened on 20
 | 3 | CP3 analysis on collected data | [#2](https://github.com/babdihakimov37-debug/irrigation-advisor/issues/2) (opened 2026-11-29) | `<< commit adding reports/ >>` | `reports/results.json` hash | `<< >>` |
 | 4 | Final test evaluated once | [#3](https://github.com/babdihakimov37-debug/irrigation-advisor/issues/3) (opened 2026-11-29) | `<< commit >>` | `evaluation_log` row | `<< >>` |
 | 5 | Reliability: GitHub dropped scheduled runs (ADR-010) | none (found and fixed the same day; recorded in ADR-010) | `bbec07d` | `tests/test_ciplan.py`; live runs 46277469786 (collected) and 46277578750 (skipped) | 2026-11-29 |
-| 6 | Study-window collection meets O1 | [#1](https://github.com/babdihakimov37-debug/irrigation-advisor/issues/1) (opened 2026-11-29) | GitHub Actions `collect` + external trigger | final `irrigation report` in `docs/evidence/` | `<< after 26 Dec >>` |
+| 6 | Study-window collection meets O1 | [#1](https://github.com/babdihakimov37-debug/irrigation-advisor/issues/1) (opened 2026-11-29) | GitHub Actions `collect` + external trigger; interim review ADR-011 (24/36 usable on 8 Dec; Fergana cannot reach 24/27) | interim `docs/evidence/collection_report_2026-12-08.txt`; final `irrigation report` in `docs/evidence/` | `<< after 26 Dec >>` |

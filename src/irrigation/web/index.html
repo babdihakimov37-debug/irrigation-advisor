@@ -250,7 +250,7 @@
           <div class="tip" id="tip" hidden></div>
           <button class="back ghost" id="back" type="button">← All of Uzbekistan</button>
           <div class="panel" id="panel" aria-live="polite"></div></div>
-        <div class="legend"><span><i style="background:#7cb8f5"></i>Water</span><span><i style="background:#22c55e"></i>Wait</span><span><i style="background:#f0b44c"></i>Check data first</span><span>One light per study site, exact coordinates · borders: geoBoundaries / OpenStreetMap (ODbL), simplified</span></div>
+        <div class="legend"><span><i style="background:#7cb8f5"></i>Water</span><span><i style="background:#4ade80"></i>Wait</span><span><i style="background:#f0b44c"></i>Check data first</span><span>One light per study site, exact coordinates · borders: geoBoundaries / OpenStreetMap (ODbL), simplified</span></div>
       </div>
       <div>
         <div id="live" class="sites" aria-live="polite"></div>
@@ -372,7 +372,13 @@ const n = (v, d=1) => v == null ? "–" : Number(v).toFixed(d);
 async function api(path, opts) { const r = await fetch(path, opts); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.detail || r.statusText); return j; }
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 const LABEL = { CONSIDER: "Water", POSTPONE: "Wait", REVIEW: "Check data" };
-function badge(r) { return `<span class="badge ${cls(r)}">${esc(r)}</span>`; }
+function badge(r) { return `<span class="badge ${cls(r)}" title="${esc(r)}">${esc(LABEL[cls(r)] || r)}</span>`; }
+// rule reason codes (rules.py REASONS) in plain words; the code stays in the tooltip for traceability
+const WHY = { DEPLETION_AT_OR_ABOVE_RAW: "Soil will be too dry for the crop", ADEQUATE_MOISTURE: "Enough water in the soil",
+  RAIN_FORECAST: "Rain is expected to cover it", BORDERLINE: "Close to the limit, look again", MISSING: "Forecast data missing",
+  STALE: "Forecast is too old", IMPLAUSIBLE: "Forecast values look wrong" };
+function why(code) { return code ? `<span title="${esc(code)}">${esc(WHY[code] || code)}</span>` : ""; }
+function day(iso) { const d = new Date(iso + "T12:00:00Z"); return isNaN(d) ? esc(iso) : d.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short", timeZone:"UTC" }); }
 // depletion meter: RAW sits at 2/3 of the track, so the bar shows Dr up to 1.5 × RAW
 function meter(dr, raw, c) { if (dr == null || !raw) return ""; const w = Math.max(0, Math.min(100, 100 * dr / (1.5 * raw)));
   return `<div class="meter ${c}" role="img" aria-label="depletion ${n(dr)} of RAW ${n(raw)} mm"><i style="width:${w.toFixed(1)}%"></i><b></b></div>`; }
@@ -437,7 +443,7 @@ function showPanel(name) {
   p.className = `panel show ${c}`;
   p.innerHTML = `<div class="top"><span class="nm">${esc(s.name)}</span><span class="verdict ${c}">${d ? esc(LABEL[c]) : "loading…"}</span></div>
     <div class="small">${esc(STUDY[name] || s.region)} Region · ${n(s.latitude, 2)}°N ${n(s.longitude, 2)}°E</div>` +
-    (d ? `${meter(d.dr1_mm, d.raw_mm, c)}<div class="small">${d.dr1_mm != null ? `Dryness tomorrow ${n(d.dr1_mm)} of ${n(d.raw_mm)} mm limit` : esc(d.reason_code)}</div>
+    (d ? `${meter(d.dr1_mm, d.raw_mm, c)}<div class="small">${d.dr1_mm != null ? `Dryness tomorrow ${n(d.dr1_mm)} of ${n(d.raw_mm)} mm limit` : why(d.reason_code)}</div>
     <div class="small">Forecast from ${d.snapshot_received_at_utc ? esc(d.snapshot_received_at_utc.slice(0,16).replace("T"," ")) + " UTC" : "none"}</div>` : "");
 }
 function select(name) {
@@ -478,8 +484,8 @@ async function loadLive() {
       box.insertAdjacentHTML("beforeend", `<div class="site ${c} ${focus === s.name ? "on" : ""}" data-site="${esc(s.name)}" tabindex="0" role="button" aria-label="Show ${esc(s.name)} on the map"><div class="top"><span class="nm">${esc(s.name)}</span><span class="verdict ${c}">${esc(LABEL[c])}</span></div>
         <div class="small">${esc(STUDY[s.name] || s.region)} Region · ${n(s.latitude, 2)}°N ${n(s.longitude, 2)}°E</div>
         ${meter(d.dr1_mm, d.raw_mm, c)}
-        <div class="small">${d.dr1_mm != null ? `Dryness on ${esc(d.target_date)}: <b>${n(d.dr1_mm)}</b> of ${n(d.raw_mm)} mm limit` : `For ${esc(d.target_date)}`}</div>
-        <div class="small">${esc(d.recommendation)} · ${esc(d.reason_code)} · forecast from ${d.snapshot_received_at_utc ? esc(d.snapshot_received_at_utc.slice(0,16).replace("T"," ")) + " UTC" : "none"}</div></div>`);
+        <div class="small">${d.dr1_mm != null ? `Dryness on ${day(d.target_date)}: <b>${n(d.dr1_mm)}</b> of ${n(d.raw_mm)} mm limit` : `For ${day(d.target_date)}`}</div>
+        <div class="small">${why(d.reason_code)} · ${d.snapshot_received_at_utc ? `<span title="${esc(d.snapshot_received_at_utc.slice(0,16).replace("T"," "))} UTC">forecast ${esc(ago(d.snapshot_received_at_utc))} old</span>` : "no forecast"}</div></div>`);
       finding(); if (!tab && s.name === sites[0].name) showDetail(s.name); else if (tab === s.name) renderBalance();
     } catch (e) { box.insertAdjacentHTML("beforeend", `<div class="site err"><span class="nm">${esc(s.name)}</span><div class="small err">${esc(e.message)}</div></div>`); }
   }
@@ -487,7 +493,7 @@ async function loadLive() {
 async function loadStored() {
   const rows = await api("/api/recommendations?basis=" + $("basis").value);
   $("stored").innerHTML = rows.length ? `<table><caption class="sr">Stored advice by site and date</caption><thead><tr><th scope="col">Site</th><th scope="col">Date</th><th scope="col">Advice</th><th scope="col">Why</th><th scope="col" class="n">Dryness mm</th><th scope="col" class="n">Limit (RAW) mm</th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td>${esc(r.site)}</td><td>${esc(r.target_date)}</td><td>${badge(r.recommendation)}</td><td>${esc(r.reason_code)}</td><td class="n">${n(r.dr1_mm)}</td><td class="n">${n(r.raw_mm)}</td></tr>`).join("") + "</tbody></table>"
+    rows.map(r => `<tr><td>${esc(r.site)}</td><td>${day(r.target_date)}</td><td>${badge(r.recommendation)}</td><td>${why(r.reason_code)}</td><td class="n">${n(r.dr1_mm)}</td><td class="n">${n(r.raw_mm)}</td></tr>`).join("") + "</tbody></table>"
     : '<div class="empty">No advice stored yet. The first decision is saved this evening after 18:00 Tashkent time.</div>';
 }
 // ---------- forecast detail ----------
@@ -500,7 +506,7 @@ $("tabs").addEventListener("click", ev => { const b = ev.target.closest("[data-t
 function renderBalance() {
   const d = live[tab]; if (!d) { $("balance").innerHTML = ""; return; }
   const c = cls(d.recommendation);
-  if (d.dr1_mm == null) { $("balance").innerHTML = `<div class="bal res ${c}"><b>${esc(LABEL[c])}</b><span>${esc(d.reason_code)}${d.detail ? " · " + esc(d.detail) : ""}</span></div>`; return; }
+  if (d.dr1_mm == null) { $("balance").innerHTML = `<div class="bal res ${c}"><b>${esc(LABEL[c])}</b><span>${why(d.reason_code)}${d.detail ? " · " + esc(d.detail) : ""}</span></div>`; return; }
   $("balance").innerHTML =
     `<div class="bal"><b>${n(d.dr0_mm)} mm</b><span>dry already today</span></div><span class="op">+</span>` +
     `<div class="bal"><b>${n(d.etc_mm, 2)} mm</b><span>crop water use tomorrow</span></div><span class="op">−</span>` +
@@ -590,7 +596,7 @@ $("pv").addEventListener("submit", async ev => { ev.preventDefault(); const f = 
   try { const d = await api("/api/preview", { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ et0_mm_day:+f.get("et0"), precip_mm:+f.get("rain"), soil_moisture:[+f.get("s1"),+f.get("s2"),+f.get("s3")] }) });
     const c = cls(d.recommendation);
-    $("pvOut").innerHTML = `<div class="big ${c}">${esc(LABEL[c])}</div>${meter(d.dr1_mm, d.raw_mm, c)}<div class="small">Dryness tomorrow <b>${n(d.dr1_mm)}</b> mm against a limit (RAW) of ${n(d.raw_mm)} mm · ${esc(d.recommendation)} · ${esc(d.reason_code)}</div>`;
+    $("pvOut").innerHTML = `<div class="big ${c}">${esc(LABEL[c])}</div>${meter(d.dr1_mm, d.raw_mm, c)}<div class="small">Dryness tomorrow <b>${n(d.dr1_mm)}</b> mm against a limit (RAW) of ${n(d.raw_mm)} mm · ${why(d.reason_code)}</div>`;
   } catch (e) { $("pvOut").innerHTML = `<span class="err">${esc(e.message)}</span>`; } });
 // sliders: show the value and re-evaluate shortly after each move
 const UNIT = { et0:" mm/day", rain:" mm", s1:" m³/m³", s2:" m³/m³", s3:" m³/m³" };

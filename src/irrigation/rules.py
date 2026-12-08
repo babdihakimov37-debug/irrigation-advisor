@@ -30,6 +30,9 @@ class RuleParams:
     rain_threshold_mm: float = 5.0
     rain_efficiency: float = 0.8
     borderline_fraction: float = 0.70
+    # Pre-registered in the proposal (§8) before any data were seen. Do not tune it after looking at results: on
+    # 3 Dec three sites missed it by 0.1 h and stay STALE (ADR-011). Practical meaning: a target day is usable only if
+    # a snapshot is received 07:00-13:00 UTC on D-1 (cutoff 13:00 UTC = 18:00 Asia/Tashkent).
     stale_hours: float = 6.0
     min_valid_hours: int = 22
     et0_max_mm_day: float = 15.0
