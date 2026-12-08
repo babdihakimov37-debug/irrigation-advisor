@@ -238,7 +238,7 @@
   <div class="head">
     <div>
       <h1>Weather-based irrigation advisor</h1>
-      <p class="sub">Should the wheat be watered tomorrow? One clear answer for each of four farming regions in Uzbekistan, from Open-Meteo weather and soil forecasts (CC BY 4.0, open-meteo.com), with the numbers behind every call.</p>
+      <p class="sub">Should the wheat be watered tomorrow? One clear answer for each of four farming regions in Uzbekistan, built from Open-Meteo weather and soil forecasts, with every number behind it shown.</p>
     </div>
     <div class="stats" id="stats" aria-live="polite"></div>
   </div>
@@ -246,16 +246,16 @@
     <div class="first">
       <div>
         <div class="map" id="mapBox"><div id="map" role="group" aria-label="Map of Uzbekistan with the four study regions; select a site to zoom in"></div>
-          <span class="hint" id="hint">Hover over a region · click a light to zoom in</span>
+          <span class="hint" id="hint">Point at a region for details · select a light to zoom in</span>
           <div class="tip" id="tip" hidden></div>
           <button class="back ghost" id="back" type="button">← All of Uzbekistan</button>
           <div class="panel" id="panel" aria-live="polite"></div></div>
-        <div class="legend"><span><i style="background:#7cb8f5"></i>Water</span><span><i style="background:#4ade80"></i>Wait</span><span><i style="background:#f0b44c"></i>Check data first</span><span>One light per study site, exact coordinates · borders: geoBoundaries / OpenStreetMap (ODbL), simplified</span></div>
+        <div class="legend"><span><i style="background:#7cb8f5"></i>Water</span><span><i style="background:#4ade80"></i>Wait</span><span><i style="background:#f0b44c"></i>Check data</span><span>One light per study site at its exact location · borders: geoBoundaries / OpenStreetMap (ODbL), simplified</span></div>
       </div>
       <div>
         <div id="live" class="sites" aria-live="polite"></div>
         <div id="liveMsg" class="small"></div>
-        <p class="small">Each bar shows how dry the root zone will be tomorrow. Past the white line (RAW, the water the crop can take up easily) the wheat starts to suffer, so watering is worth considering. Decision support, not agronomic advice: see <a href="#rules">how it works</a>.</p>
+        <p class="small">Each bar shows how much water the root zone will be short of tomorrow. Once it crosses the white line (RAW: the water the crop can take up without effort), the wheat comes under stress and watering is advised. This is decision support, not agronomic advice: see <a href="#rules">how it works</a>.</p>
       </div>
     </div>
   </div>
@@ -263,20 +263,20 @@
 <main class="wrap" id="main" tabindex="-1">
   <section class="sec" aria-labelledby="h-detail">
     <h2 id="h-detail">Inside each forecast</h2>
-    <p class="lead">How tomorrow's answer is reached for one site: the water balance, the next three days of weather and soil water, and where the data came from.</p>
+    <p class="lead">How tomorrow's answer is reached for one site: the water balance behind it, the next three days of weather and soil water, and the source of every number.</p>
     <div class="tabs" role="tablist" id="tabs" aria-label="Choose a site"></div>
     <div id="balance" class="balance" aria-live="polite"></div>
     <div class="detail">
       <div>
-        <div class="chartbox"><h3>Evaporation demand and rain, next 72 hours</h3>
-          <div class="keys"><span><i style="background:#d97706"></i>ET0, mm per hour</span><span><i class="bar" style="background:var(--water)"></i>Rain, mm per hour</span><span>Dashed line: now · day labels in Tashkent time</span></div>
+        <div class="chartbox"><h3>Evaporation demand and rain over the next 72 hours</h3>
+          <div class="keys"><span><i style="background:#d97706"></i>ET0, mm per hour</span><span><i class="bar" style="background:var(--water)"></i>Rain, mm per hour</span><span>Dashed line: now · days in Tashkent time</span></div>
           <div class="chart" id="chWeather" role="img" aria-label="Hourly ET0 and rain for the next 72 hours"></div></div>
         <div class="chartbox"><h3>Soil water by depth</h3>
-          <div class="keys"><span><i style="background:#60a5fa"></i>0–7 cm</span><span><i style="background:#22c55e"></i>7–28 cm</span><span><i style="background:#a16207"></i>28–100 cm</span><span>m³ of water per m³ of soil</span></div>
+          <div class="keys"><span><i style="background:#60a5fa"></i>0–7 cm</span><span><i style="background:#22c55e"></i>7–28 cm</span><span><i style="background:#a16207"></i>28–100 cm</span><span>Water content, m³ per m³ of soil</span></div>
           <div class="chart" id="chSoil" role="img" aria-label="Hourly soil moisture at three depths"></div></div>
       </div>
       <aside class="prov" aria-labelledby="h-prov"><h3 id="h-prov">Where this number comes from</h3>
-        <p class="small" style="margin:4px 0 0">Every value can be traced back to one stored API response.</p>
+        <p class="small" style="margin:4px 0 0">Every value traces back to a single stored API response.</p>
         <dl id="prov"></dl></aside>
     </div>
   </section>
@@ -284,15 +284,15 @@
   <section class="sec two" aria-labelledby="h-progress">
     <div>
       <h2 id="h-progress">Study progress</h2>
-      <p class="lead">The study runs for 27 days. The rule is tuned on the first part, checked on the middle and tested once on the last days.</p>
+      <p class="lead">The study runs for 27 days. The rule is tuned on the first two weeks, checked on four days in the middle and tested once on the final six. A gap day between the parts keeps information from leaking across.</p>
       <div id="timeline"></div>
       <h3 style="font:650 16px/1.3 var(--display);margin:22px 0 4px">Usable days per site</h3>
-      <p class="small" style="margin:0 0 6px">A day counts when its forecast was collected in time and passed every check.</p>
+      <p class="small" style="margin:0 0 6px">A day counts when its forecast arrived before the cutoff and passed every check. Target: 24 of 27 days per site.</p>
       <div id="perSite" class="bars"></div>
     </div>
     <div>
       <h2>Can the data be trusted?</h2>
-      <p class="lead">Enough clean data is needed before any result counts. The last figure shows how often forecast-based advice matches advice from the later, corrected weather.</p>
+      <p class="lead">No result counts until there is enough clean data. The last figure shows how often advice made from the forecast matched advice made later from the corrected weather record.</p>
       <div id="quality" class="figs"></div>
       <div id="qualityNote" class="small" style="margin-top:8px"></div>
       <ul class="issues" id="issues"></ul>
@@ -300,61 +300,61 @@
   </section>
 
   <section class="sec" aria-labelledby="h-history">
-    <div class="sechead"><div><h2 id="h-history">Advice history</h2><p class="lead" style="margin-bottom:0">Every decision saved after the 18:00 Tashkent cutoff, with the numbers it used.</p></div>
-      <select id="basis" aria-label="Basis"><option value="forecast">From the forecast</option><option value="later_version">From corrected data</option></select></div>
+    <div class="sechead"><div><h2 id="h-history">Advice history</h2><p class="lead" style="margin-bottom:0">Every decision saved at the 18:00 Tashkent cutoff, with the numbers behind it.</p></div>
+      <select id="basis" aria-label="Data source"><option value="forecast">Made from the forecast</option><option value="later_version">Made from corrected weather</option></select></div>
     <div id="stored" class="scroll"></div>
   </section>
 
   <section class="sec" aria-labelledby="h-whatif">
     <h2 id="h-whatif">Try your own numbers</h2>
-    <p class="lead">Move the sliders to see what the same rule would decide. Nothing is saved.</p>
+    <p class="lead">Move the sliders to see what the same rule would decide. Nothing you try here is saved.</p>
     <div class="whatif">
       <div class="card">
       <form id="pv">
         <label class="slider">Evaporation demand (ET0)<output id="o_et0">3.0 mm/day</output><input name="et0" type="range" min="0" max="10" step="0.1" value="3.0"></label>
-        <label class="slider">Rain tomorrow<output id="o_rain">0 mm</output><input name="rain" type="range" min="0" max="30" step="0.5" value="0"></label>
+        <label class="slider">Rain forecast for tomorrow<output id="o_rain">0 mm</output><input name="rain" type="range" min="0" max="30" step="0.5" value="0"></label>
         <label class="slider">Soil water, 0–7 cm<output id="o_s1">0.18 m³/m³</output><input name="s1" type="range" min="0" max="0.5" step="0.01" value="0.18"></label>
         <label class="slider">Soil water, 7–28 cm<output id="o_s2">0.18 m³/m³</output><input name="s2" type="range" min="0" max="0.5" step="0.01" value="0.18"></label>
         <label class="slider">Soil water, 28–100 cm<output id="o_s3">0.18 m³/m³</output><input name="s3" type="range" min="0" max="0.5" step="0.01" value="0.18"></label>
         <button>Show the decision</button></form>
       </div>
-      <div id="pvOut" class="muted">The decision and its numbers appear here.</div>
+      <div id="pvOut" class="muted">The decision and the numbers behind it appear here.</div>
     </div>
   </section>
 
   <section class="sec" id="rules" aria-labelledby="h-rules"><h2 id="h-rules">How the advice is worked out</h2>
-    <p class="lead">Rules v1 use the FAO-56 soil water balance. If tomorrow's depletion passes RAW, watering is advised. The values below assume early-stage winter wheat on loam; replace them with field measurements before real use.</p>
+    <p class="lead">Rules v1 follow the FAO-56 soil water balance: if tomorrow's water deficit reaches RAW, watering is advised. The values below assume early-stage winter wheat on loam soil; replace them with field measurements before relying on the advice.</p>
     <div class="pipe" aria-label="Data pipeline">
       <div><b>Open-Meteo API</b><span>Hourly forecast for each site: weather, ET0 and soil water at three depths</span></div>
-      <div><b>Hourly collection</b><span>GitHub Actions at :05 UTC; one snapshot per site and hour, retries are idempotent</span></div>
-      <div><b>Raw store</b><span>Every response saved unchanged, gzip + SHA-256, listed in a manifest</span></div>
-      <div><b>Validation</b><span>Range checks; failed values are logged as quality issues, never silently fixed</span></div>
-      <div><b>PostgreSQL 16</b><span>Append-only tables; the database can be rebuilt from the raw store</span></div>
+      <div><b>Hourly collection</b><span>GitHub Actions at :05 past each hour (UTC); one snapshot per site per hour, and a retry never stores an hour twice</span></div>
+      <div><b>Raw store</b><span>Every response kept unchanged, compressed, fingerprinted (SHA-256) and listed in a manifest</span></div>
+      <div><b>Validation</b><span>Range checks; values that fail are logged as quality issues and never silently corrected</span></div>
+      <div><b>PostgreSQL 16</b><span>Append-only tables; the whole database can be rebuilt from the raw store</span></div>
       <div><b>Daily features</b><span>At the 18:00 Tashkent cutoff: root-zone water, ET0 and rain for the next day</span></div>
-      <div><b>Rules v1</b><span>FAO-56 water balance gives Water, Wait or Check data, with the reason</span></div>
-      <div><b>Advice + evidence</b><span>Stored with snapshot hash and code version; served here and at /docs</span></div>
+      <div><b>Rules v1</b><span>The FAO-56 water balance returns Water, Wait or Check data, with the reason</span></div>
+      <div><b>Advice + evidence</b><span>Saved with the snapshot fingerprint and code version; shown here and in the API at /docs</span></div>
     </div>
-    <p class="formula">Depletion tomorrow = depletion today + crop water use (Kc × ET0) − rain</p>
+    <p class="formula">Deficit tomorrow = deficit today + crop water use (Kc × ET0) − effective rain</p>
     <div id="ruleset"></div></section>
 </main>
 <div id="dataView" hidden>
   <header class="hero dhero"><div class="wrap">
     <h1>Data log</h1>
-    <p class="sub">Every API response the system has collected, committed to the repository and stored in the database, with its fingerprint and every value it contained. Nothing here is edited after it arrives.</p>
+    <p class="sub">Every API response the system has collected, committed to the repository and stored in the database, with its fingerprint and every value it contained. Nothing is edited after it arrives.</p>
     <div class="tiles" id="dTiles"></div>
   </div></header>
   <main class="wrap" id="dataMain">
     <section class="sec" aria-labelledby="h-heat">
       <h2 id="h-heat">Hourly collection record</h2>
-      <p class="lead">One square per forecast slot (UTC hour). Green: all four sites stored. Amber: some sites. Grey: nothing arrived. Dashed: still to come.</p>
+      <p class="lead">One square per hourly forecast slot (UTC). Green: all four sites stored. Amber: only some. Grey: nothing arrived. Dashed: not yet due.</p>
       <div class="heat" id="heat"></div>
     </section>
     <section class="sec" aria-labelledby="h-runs">
       <h2 id="h-runs">All snapshots</h2>
-      <p class="lead">Newest first. Select a row to see its provenance, every hourly value and any quality issue; download it as CSV.</p>
+      <p class="lead">Newest first. Select a row to see where it came from, every hourly value and any quality issues, and to download it as CSV.</p>
       <form class="filters" id="fl">
         <label>Site<select name="site"><option value="">All sites</option><option>Fergana</option><option>Gulistan</option><option>Samarkand</option><option>Urgench</option></select></label>
-        <label>Type<select name="endpoint"><option value="">Forecast + archive</option><option value="forecast">Forecast</option><option value="archive">Archive (later version)</option></select></label>
+        <label>Type<select name="endpoint"><option value="">Forecast + archive</option><option value="forecast">Forecast</option><option value="archive">Archive (corrected weather)</option></select></label>
         <label>Status<select name="status"><option value="">Any status</option><option value="ok">ok</option><option value="partial">partial</option><option value="failed">failed</option></select></label>
       </form>
       <div class="scroll"><table class="runs"><caption class="sr">Collection runs</caption>
@@ -364,7 +364,7 @@
     </section>
   </main>
 </div>
-<footer class="wrap small">Weather-based irrigation advisor · Local tool on 127.0.0.1 · data: Open-Meteo (CC BY 4.0) · API documentation at <a href="/docs">/docs</a></footer>
+<footer class="wrap small">Weather-based irrigation advisor · runs locally on 127.0.0.1 · weather data: Open-Meteo (CC BY 4.0, open-meteo.com) · API documentation at <a href="/docs">/docs</a></footer>
 <script>
 const $ = id => document.getElementById(id);
 const cls = r => r.startsWith("CONSIDER") ? "CONSIDER" : r.startsWith("POSTPONE") ? "POSTPONE" : "REVIEW";
@@ -375,13 +375,13 @@ const LABEL = { CONSIDER: "Water", POSTPONE: "Wait", REVIEW: "Check data" };
 function badge(r) { return `<span class="badge ${cls(r)}" title="${esc(r)}">${esc(LABEL[cls(r)] || r)}</span>`; }
 // rule reason codes (rules.py REASONS) in plain words; the code stays in the tooltip for traceability
 const WHY = { DEPLETION_AT_OR_ABOVE_RAW: "Soil will be too dry for the crop", ADEQUATE_MOISTURE: "Enough water in the soil",
-  RAIN_FORECAST: "Rain is expected to cover it", BORDERLINE: "Close to the limit, look again", MISSING: "Forecast data missing",
-  STALE: "Forecast is too old", IMPLAUSIBLE: "Forecast values look wrong" };
+  RAIN_FORECAST: "Expected rain will cover the need", BORDERLINE: "Close to the limit: check the field", MISSING: "Too much forecast data missing",
+  STALE: "No forecast in the 6 h before the cutoff", IMPLAUSIBLE: "Forecast values outside a plausible range" };
 function why(code) { return code ? `<span title="${esc(code)}">${esc(WHY[code] || code)}</span>` : ""; }
 function day(iso) { const d = new Date(iso + "T12:00:00Z"); return isNaN(d) ? esc(iso) : d.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short", timeZone:"UTC" }); }
 // depletion meter: RAW sits at 2/3 of the track, so the bar shows Dr up to 1.5 × RAW
 function meter(dr, raw, c) { if (dr == null || !raw) return ""; const w = Math.max(0, Math.min(100, 100 * dr / (1.5 * raw)));
-  return `<div class="meter ${c}" role="img" aria-label="depletion ${n(dr)} of RAW ${n(raw)} mm"><i style="width:${w.toFixed(1)}%"></i><b></b></div>`; }
+  return `<div class="meter ${c}" role="img" aria-label="water deficit ${n(dr)} mm of a ${n(raw)} mm limit"><i style="width:${w.toFixed(1)}%"></i><b></b></div>`; }
 function ago(iso) { const h = (Date.now() - Date.parse(iso)) / 36e5; return h < 1 ? `${Math.round(h * 60)} min` : h < 48 ? `${Math.round(h)} h` : `${Math.round(h / 24)} d`; }
 
 // Region borders: geoBoundaries UZB ADM1 (OpenStreetMap contributors, ODbL 1.0), simplified; embedded so the page needs no network (ADR-006).
@@ -443,8 +443,8 @@ function showPanel(name) {
   p.className = `panel show ${c}`;
   p.innerHTML = `<div class="top"><span class="nm">${esc(s.name)}</span><span class="verdict ${c}">${d ? esc(LABEL[c]) : "loading…"}</span></div>
     <div class="small">${esc(STUDY[name] || s.region)} Region · ${n(s.latitude, 2)}°N ${n(s.longitude, 2)}°E</div>` +
-    (d ? `${meter(d.dr1_mm, d.raw_mm, c)}<div class="small">${d.dr1_mm != null ? `Dryness tomorrow ${n(d.dr1_mm)} of ${n(d.raw_mm)} mm limit` : why(d.reason_code)}</div>
-    <div class="small">Forecast from ${d.snapshot_received_at_utc ? esc(d.snapshot_received_at_utc.slice(0,16).replace("T"," ")) + " UTC" : "none"}</div>` : "");
+    (d ? `${meter(d.dr1_mm, d.raw_mm, c)}<div class="small">${d.dr1_mm != null ? `Water deficit tomorrow: ${n(d.dr1_mm)} mm (limit ${n(d.raw_mm)} mm)` : why(d.reason_code)}</div>
+    <div class="small">Forecast received ${d.snapshot_received_at_utc ? esc(d.snapshot_received_at_utc.slice(0,16).replace("T"," ")) + " UTC" : "none"}</div>` : "");
 }
 function select(name) {
   focus = name === focus ? null : name;
@@ -461,7 +461,7 @@ $("map").addEventListener("pointermove", ev => {
   if (!s) { tip.hidden = true; return; }   // information only for the four study regions
   const a = advice[s], r = $("mapBox").getBoundingClientRect();
   tip.hidden = false; tip.style.left = (ev.clientX - r.left + 14) + "px"; tip.style.top = (ev.clientY - r.top + 14) + "px";
-  tip.textContent = `${name} Region · ${s}${a ? ": " + LABEL[cls(a)] : ""}${live[s] && live[s].dr1_mm != null ? `, dryness ${n(live[s].dr1_mm)} of ${n(live[s].raw_mm)} mm` : ""}`;
+  tip.textContent = `${name} Region · ${s}${a ? ": " + LABEL[cls(a)] : ""}${live[s] && live[s].dr1_mm != null ? `, water deficit ${n(live[s].dr1_mm)} mm (limit ${n(live[s].raw_mm)} mm)` : ""}`;
 });
 $("map").addEventListener("pointerleave", () => { hover = null; $("tip").hidden = true; drawMap(); });
 $("back").onclick = () => { if (focus) select(focus); };
@@ -472,8 +472,8 @@ const mapObserver = new ResizeObserver(drawMap); mapObserver.observe($("map"));
 
 async function loadHealth() {
   try { const h = await api("/api/health"), age = h.last_snapshot ? (Date.now() - Date.parse(h.last_snapshot)) / 36e5 : null;
-    $("stats").innerHTML = `<div class="stat ${age == null || age > 6 ? "warn" : ""}"><b>${h.last_snapshot ? esc(ago(h.last_snapshot)) : "none"}</b><span>${age > 6 ? "since the last forecast: data stale" : "since the last forecast"}</span></div>` +
-      `<div class="stat"><b>${esc(h.snapshots)}</b><span>snapshots stored</span></div><div class="stat"><b>${esc(h.recommendations)}</b><span>decisions made</span></div>`;
+    $("stats").innerHTML = `<div class="stat ${age == null || age > 6 ? "warn" : ""}"><b>${h.last_snapshot ? esc(ago(h.last_snapshot)) : "none"}</b><span>${age > 6 ? "since the last forecast: data out of date" : "since the last forecast"}</span></div>` +
+      `<div class="stat"><b>${esc(h.snapshots)}</b><span>forecasts stored</span></div><div class="stat"><b>${esc(h.recommendations)}</b><span>decisions made</span></div>`;
   } catch (e) { $("stats").innerHTML = `<div class="stat warn"><b>offline</b><span>${esc(e.message)}</span></div>`; }
 }
 async function loadLive() {
@@ -484,7 +484,7 @@ async function loadLive() {
       box.insertAdjacentHTML("beforeend", `<div class="site ${c} ${focus === s.name ? "on" : ""}" data-site="${esc(s.name)}" tabindex="0" role="button" aria-label="Show ${esc(s.name)} on the map"><div class="top"><span class="nm">${esc(s.name)}</span><span class="verdict ${c}">${esc(LABEL[c])}</span></div>
         <div class="small">${esc(STUDY[s.name] || s.region)} Region · ${n(s.latitude, 2)}°N ${n(s.longitude, 2)}°E</div>
         ${meter(d.dr1_mm, d.raw_mm, c)}
-        <div class="small">${d.dr1_mm != null ? `Dryness on ${day(d.target_date)}: <b>${n(d.dr1_mm)}</b> of ${n(d.raw_mm)} mm limit` : `For ${day(d.target_date)}`}</div>
+        <div class="small">${d.dr1_mm != null ? `Water deficit on ${day(d.target_date)}: <b>${n(d.dr1_mm)} mm</b> (limit ${n(d.raw_mm)} mm)` : `For ${day(d.target_date)}`}</div>
         <div class="small">${why(d.reason_code)} · ${d.snapshot_received_at_utc ? `<span title="${esc(d.snapshot_received_at_utc.slice(0,16).replace("T"," "))} UTC">forecast ${esc(ago(d.snapshot_received_at_utc))} old</span>` : "no forecast"}</div></div>`);
       finding(); if (!tab && s.name === sites[0].name) showDetail(s.name); else if (tab === s.name) renderBalance();
     } catch (e) { box.insertAdjacentHTML("beforeend", `<div class="site err"><span class="nm">${esc(s.name)}</span><div class="small err">${esc(e.message)}</div></div>`); }
@@ -492,9 +492,9 @@ async function loadLive() {
 }
 async function loadStored() {
   const rows = await api("/api/recommendations?basis=" + $("basis").value);
-  $("stored").innerHTML = rows.length ? `<table><caption class="sr">Stored advice by site and date</caption><thead><tr><th scope="col">Site</th><th scope="col">Date</th><th scope="col">Advice</th><th scope="col">Why</th><th scope="col" class="n">Dryness mm</th><th scope="col" class="n">Limit (RAW) mm</th></tr></thead><tbody>` +
+  $("stored").innerHTML = rows.length ? `<table><caption class="sr">Stored advice by site and date</caption><thead><tr><th scope="col">Site</th><th scope="col">Date</th><th scope="col">Advice</th><th scope="col">Reason</th><th scope="col" class="n">Deficit, mm</th><th scope="col" class="n">Limit (RAW), mm</th></tr></thead><tbody>` +
     rows.map(r => `<tr><td>${esc(r.site)}</td><td>${day(r.target_date)}</td><td>${badge(r.recommendation)}</td><td>${why(r.reason_code)}</td><td class="n">${n(r.dr1_mm)}</td><td class="n">${n(r.raw_mm)}</td></tr>`).join("") + "</tbody></table>"
-    : '<div class="empty">No advice stored yet. The first decision is saved this evening after 18:00 Tashkent time.</div>';
+    : '<div class="empty">No advice stored yet. The first decision is saved this evening at the 18:00 Tashkent cutoff.</div>';
 }
 // ---------- forecast detail ----------
 let tab = null;
@@ -508,10 +508,10 @@ function renderBalance() {
   const c = cls(d.recommendation);
   if (d.dr1_mm == null) { $("balance").innerHTML = `<div class="bal res ${c}"><b>${esc(LABEL[c])}</b><span>${why(d.reason_code)}${d.detail ? " · " + esc(d.detail) : ""}</span></div>`; return; }
   $("balance").innerHTML =
-    `<div class="bal"><b>${n(d.dr0_mm)} mm</b><span>dry already today</span></div><span class="op">+</span>` +
+    `<div class="bal"><b>${n(d.dr0_mm)} mm</b><span>deficit today</span></div><span class="op">+</span>` +
     `<div class="bal"><b>${n(d.etc_mm, 2)} mm</b><span>crop water use tomorrow</span></div><span class="op">−</span>` +
-    `<div class="bal"><b>${n(d.pe_mm, 1)} mm</b><span>useful rain</span></div><span class="op">=</span>` +
-    `<div class="bal res ${c}"><b>${n(d.dr1_mm)} mm</b><span>dry tomorrow</span></div><span class="op">${d.dr1_mm >= d.raw_mm ? "≥" : "&lt;"}</span>` +
+    `<div class="bal"><b>${n(d.pe_mm, 1)} mm</b><span>effective rain</span></div><span class="op">=</span>` +
+    `<div class="bal res ${c}"><b>${n(d.dr1_mm)} mm</b><span>deficit tomorrow</span></div><span class="op">${d.dr1_mm >= d.raw_mm ? "≥" : "&lt;"}</span>` +
     `<div class="bal"><b>${n(d.raw_mm)} mm</b><span>stress limit (RAW) → ${esc(LABEL[c])}</span></div>`;
 }
 let fc = null;
@@ -527,7 +527,7 @@ async function showDetail(name) {
       `<div><dt>Weather model</dt><dd>${esc(r.model)}</dd></div>` +
       `<div><dt>SHA-256 of the raw response</dt><dd><code title="${esc(r.response_sha256)}">${esc(r.response_sha256.slice(0, 16))}…</code></dd></div>` +
       `<div><dt>Code version</dt><dd><code>${esc(String(r.code_version).slice(0, 12))}</code></dd></div>` +
-      `<div><dt>Missing / rejected values</dt><dd>${esc(r.n_missing_values)} / ${esc(r.n_rejected_values)}</dd></div>` +
+      `<div><dt>Values missing / rejected</dt><dd>${esc(r.n_missing_values)} / ${esc(r.n_rejected_values)}</dd></div>` +
       `<div><dt>Licence</dt><dd>${esc(r.attribution)}</dd></div>`; }
 }
 function chart(el, rows, cfg) {  // hourly chart: optional bars + lines on a shared time axis
@@ -571,32 +571,32 @@ async function loadStudy() {
   const part = d => emb.has(d) ? "embargo" : inR(d, st.train) ? "train" : inR(d, st.validation) ? "validation" : inR(d, st.test) ? "test" : "";
   const fmt = d => day(d).toLocaleDateString("en-GB", { day:"numeric", month:"short", timeZone:"UTC" });
   const left = days.filter(d => d > st.today_local).length;
-  $("timeline").innerHTML = `<div class="keys"><span><i class="bar" style="background:color-mix(in srgb,var(--water) 70%,var(--bg))"></i>Tuning</span><span><i class="bar" style="background:color-mix(in srgb,var(--review) 75%,var(--bg))"></i>Checking</span><span><i class="bar" style="background:color-mix(in srgb,var(--postpone) 75%,var(--bg))"></i>Final test</span><span><i class="bar" style="background:var(--line)"></i>Gap day (embargo)</span></div>` +
+  $("timeline").innerHTML = `<div class="keys"><span><i class="bar" style="background:color-mix(in srgb,var(--water) 70%,var(--bg))"></i>Tuning</span><span><i class="bar" style="background:color-mix(in srgb,var(--review) 75%,var(--bg))"></i>Checking</span><span><i class="bar" style="background:color-mix(in srgb,var(--postpone) 75%,var(--bg))"></i>Final test</span><span><i class="bar" style="background:var(--line)"></i>Gap day</span></div>` +
     `<div class="timeline" style="--days:${days.length}">${days.map(d => `<i class="${part(d)} ${d < st.today_local ? "past" : d === st.today_local ? "today" : "future"}" title="${fmt(d)}: ${part(d) || "outside"}"></i>`).join("")}</div>` +
     `<div class="tlabels"><span>${fmt(st.start)}</span><span>${days.includes(st.today_local) ? `Today, ${fmt(st.today_local)} · ${left} days to go` : ""}</span><span>${fmt(st.end)}</span></div>`;
   const need = st.min_dates_per_site;
   $("perSite").innerHTML = Object.entries(q.usable_by_site).map(([k, v]) => `<div class="brow"><span>${esc(k)}</span><span class="track"><i style="width:${Math.min(100, 100 * v / need).toFixed(1)}%"></i></span><span class="v">${esc(v)} / ${need}</span></div>`).join("");
-  const WHAT = { all_null_variable:"A variable was empty for a whole snapshot", out_of_range:"Value outside its physical range", non_numeric:"Value was not a number", structural:"Response was missing expected fields", http_error:"API returned an error", network_error:"Network failure while collecting" };
+  const WHAT = { all_null_variable:"A variable was empty in an entire snapshot", out_of_range:"Value outside its physical range", non_numeric:"Value was not a number", structural:"Response lacked expected fields", http_error:"API returned an error", network_error:"Network failure while collecting" };
   $("issues").innerHTML = q.issues.length ? q.issues.map(i => `<li><span>${esc(WHAT[i.issue_type] || i.issue_type)} <span class="small">(${esc(i.issue_type)})</span></span><b>${esc(i.n)}</b></li>`).join("")
     : '<li><span>No data-quality issues logged</span><b>0</b></li>';
 }
 async function loadQuality() {
   const [q, a] = await Promise.all([api("/api/quality"), api("/api/agreement")]);
   const pct = q.target_usable_site_days ? Math.min(100, 100 * q.usable_site_days / q.target_usable_site_days) : 0;
-  $("quality").innerHTML = `<div class="fig"><b>${esc(q.usable_site_days)} / ${esc(q.target_usable_site_days)}</b><div class="meter"><i style="width:${pct.toFixed(1)}%"></i></div><span>usable site-days (${q.target_met ? "target reached" : "target not reached yet"})</span></div>` +
+  $("quality").innerHTML = `<div class="fig"><b>${esc(q.usable_site_days)} / ${esc(q.target_usable_site_days)}</b><div class="meter"><i style="width:${pct.toFixed(1)}%"></i></div><span>usable site-days (${q.target_met ? "target reached" : "target not yet reached"})</span></div>` +
     `<div class="fig"><b>${esc(q.runs.stored)}</b><span>forecasts stored</span></div><div class="fig"><b class="${q.runs.failed ? "err" : ""}">${esc(q.runs.failed)}</b><span>failed downloads</span></div>` +
-    `<div class="fig"><b>${a.n ? n(100*a.agreement) + "%" : "–"}</b><span>forecast advice confirmed later</span></div>`;
-  $("qualityNote").textContent = a.n ? `95% CI ${n(100*a.ci95[0])}–${n(100*a.ci95[1])}%, n = ${a.n} site-days (date-block bootstrap).` : "The agreement figure appears once the daily job has downloaded the corrected weather.";
+    `<div class="fig"><b>${a.n ? n(100*a.agreement) + "%" : "–"}</b><span>of forecast advice later confirmed</span></div>`;
+  $("qualityNote").textContent = a.n ? `95% confidence interval ${n(100*a.ci95[0], 0)}–${n(100*a.ci95[1], 0)}% over ${a.n} site-days (date-block bootstrap)${a.ci95[1] - a.ci95[0] > .3 ? "; still too few days for a firm conclusion" : ""}.` : "The agreement figure appears once the daily job has downloaded the corrected weather.";
 }
 async function loadRules() { const r = await api("/api/ruleset");
   const items = [["Crop coefficient Kc", r.kc], ["Root depth", `${r.zr_m} m`], ["Field capacity", r.theta_fc], ["Wilting point", r.theta_wp], ["Depletion fraction p", r.p_depletion],
                  ["TAW", `${n(r.taw_mm)} mm`], ["RAW", `${n(r.raw_mm)} mm`], ["Borderline from", `${n(r.borderline_mm)} mm`]];
-  $("ruleset").innerHTML = `<dl class="params">${items.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p class="small">${esc(r.note)}.</p>`; }
+  $("ruleset").innerHTML = `<dl class="params">${items.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl><p class="small">${esc(r.note.charAt(0).toUpperCase() + r.note.slice(1))}.</p>`; }
 $("pv").addEventListener("submit", async ev => { ev.preventDefault(); const f = new FormData(ev.target);
   try { const d = await api("/api/preview", { method:"POST", headers:{"Content-Type":"application/json"},
       body: JSON.stringify({ et0_mm_day:+f.get("et0"), precip_mm:+f.get("rain"), soil_moisture:[+f.get("s1"),+f.get("s2"),+f.get("s3")] }) });
     const c = cls(d.recommendation);
-    $("pvOut").innerHTML = `<div class="big ${c}">${esc(LABEL[c])}</div>${meter(d.dr1_mm, d.raw_mm, c)}<div class="small">Dryness tomorrow <b>${n(d.dr1_mm)}</b> mm against a limit (RAW) of ${n(d.raw_mm)} mm · ${why(d.reason_code)}</div>`;
+    $("pvOut").innerHTML = `<div class="big ${c}">${esc(LABEL[c])}</div>${meter(d.dr1_mm, d.raw_mm, c)}<div class="small">Water deficit tomorrow <b>${n(d.dr1_mm)} mm</b> against a limit (RAW) of ${n(d.raw_mm)} mm · ${why(d.reason_code)}</div>`;
   } catch (e) { $("pvOut").innerHTML = `<span class="err">${esc(e.message)}</span>`; } });
 // sliders: show the value and re-evaluate shortly after each move
 const UNIT = { et0:" mm/day", rain:" mm", s1:" m³/m³", s2:" m³/m³", s3:" m³/m³" };
@@ -621,7 +621,7 @@ const PAGE = 50; let dOffset = 0, dTotal = 0, dLoaded = false;
 const ts = v => v ? esc(String(v).slice(0, 16).replace("T", " ")) : "–";
 async function loadDataSummary() {
   const s = await api("/api/runs/summary");
-  $("dTiles").innerHTML = [[s.runs, "API responses logged"], [s.forecast_runs, "forecast snapshots"], [s.archive_runs, "archive (later-version) snapshots"],
+  $("dTiles").innerHTML = [[s.runs, "API responses logged"], [s.forecast_runs, "forecast snapshots"], [s.archive_runs, "corrected-weather (archive) snapshots"],
     [(+s.forecast_rows + +s.archive_rows).toLocaleString("en-GB"), "hourly rows stored"], [`${s.ok} / ${s.partial} / ${s.failed}`, "ok / partial / failed"],
     [s.issues, "quality issues logged"], [s.last_received ? ago(s.last_received) : "–", "since the newest response"]]
     .map(([v, l]) => `<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
