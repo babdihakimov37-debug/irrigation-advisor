@@ -72,6 +72,31 @@ def test_data_log_lists_every_run_with_values_and_issues(api):
     assert api.get("/api/runs", params={"site": "Atlantis"}).status_code == 404
 
 
+def test_history_replays_stored_recommendations_per_day(api):
+    h = api.get("/api/history").json()
+    assert h["basis"] == "forecast" and h["days"]
+    dates = [d["date"] for d in h["days"]]
+    assert dates == sorted(dates) and dates[0] >= h["start"]
+    day = h["days"][-1]
+    stored = api.get("/api/recommendations", params={"target_date": day["date"]}).json()
+    assert {r["site"]: r["recommendation"] for r in stored} == {k: v["recommendation"] for k, v in day["sites"].items()}
+    assert api.get("/api/history", params={"basis": "weird"}).status_code == 422
+
+
+def test_data_log_filters_by_local_date_and_archive_model(api):
+    every = api.get("/api/runs", params={"limit": 500}).json()["runs"]
+    day = every[-1]["requested_at_utc"]                       # oldest run; its local day in Asia/Tashkent (UTC+5)
+    local_day = (datetime.fromisoformat(day) + timedelta(hours=5)).date().isoformat()
+    one = api.get("/api/runs", params={"date_from": local_day, "date_to": local_day, "limit": 500}).json()
+    assert 0 < one["total"] < len(every)
+    assert all((datetime.fromisoformat(r["requested_at_utc"]) + timedelta(hours=5)).date().isoformat() == local_day
+               for r in one["runs"])
+    arch = api.get("/api/runs", params={"endpoint": "archive", "model": "best_match", "limit": 500}).json()
+    assert arch["runs"] and all(r["endpoint"] == "archive" and r["model"] == "best_match" for r in arch["runs"])
+    assert api.get("/api/runs", params={"date_from": "2026-12-05", "date_to": "2026-12-01"}).status_code == 422
+    assert api.get("/api/runs", params={"date_from": "not-a-date"}).status_code == 422
+
+
 def test_preview_returns_decision_with_numbers(api):
     dry = api.post("/api/preview", json={"et0_mm_day": 3.0, "precip_mm": 0, "soil_moisture": [0.1, 0.1, 0.1]}).json()
     assert dry["recommendation"] == "CONSIDER IRRIGATION" and dry["dr1_mm"] >= dry["raw_mm"]

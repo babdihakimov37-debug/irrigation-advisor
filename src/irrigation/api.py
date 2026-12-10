@@ -88,6 +88,23 @@ def create_app(settings: Settings | None = None, fetcher: Fetcher = openmeteo.fe
                 "validation": study.validation, "test": study.test, "min_dates_per_site": study.min_dates_per_site,
                 "min_usable_site_days": study.min_usable_site_days, "today_local": local_date(now_fn())}
 
+    @app.get("/api/history")
+    def history(basis: Literal["forecast", "later_version"] = "forecast"):
+        """Stored day-ahead (H1) recommendations for every target date from the study start, for the dashboard
+        timeline. Read-only: it replays what was stored at the time and never recomputes a past decision."""
+        with conn() as c:
+            rows = c.execute(
+                "SELECT s.name AS site, r.target_date, r.recommendation, r.reason_code, r.dr1_mm, r.raw_mm,"
+                " cr.received_at_utc AS snapshot_received_at_utc "
+                "FROM recommendations r JOIN sites s USING (site_id) LEFT JOIN collection_runs cr ON cr.run_id = r.run_id "
+                "WHERE r.basis=%s AND r.horizon_code='H1' AND r.target_date >= %s "
+                "ORDER BY r.target_date, s.site_id", (basis, study.start)).fetchall()
+        days: dict[str, dict] = {}
+        for r in rows:
+            days.setdefault(r.pop("target_date").isoformat(), {})[r.pop("site")] = r
+        return {"start": study.start, "end": study.end, "basis": basis,
+                "days": [{"date": d, "sites": v} for d, v in sorted(days.items())]}
+
     @app.get("/api/forecast/{site}")
     def forecast(site: str, hours: int = Query(72, ge=1, le=240)):
         """Hourly values of the newest stored forecast snapshot (received <= now) with its provenance."""
@@ -130,17 +147,29 @@ def create_app(settings: Settings | None = None, fetcher: Fetcher = openmeteo.fe
 
     @app.get("/api/runs")
     def runs(site: str | None = None, endpoint: Literal["forecast", "archive"] | None = None,
+             model: str | None = Query(None, max_length=40, description="e.g. best_match or era5"),
              status: Literal["ok", "partial", "failed"] | None = None,
+             date_from: date | None = Query(None, description="first local day (Asia/Tashkent) the run was requested"),
+             date_to: date | None = Query(None, description="last local day (Asia/Tashkent), inclusive"),
              limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)):
         """Every collection run (stored snapshot or failed attempt), newest first, with its provenance."""
+        if date_from and date_to and date_from > date_to:
+            raise HTTPException(422, "date_from must not be after date_to")
         where, args = [], []
         with conn() as c:
             if site:
                 where.append("r.site_id=%s"); args.append(site_row(c, site)["site_id"])
             if endpoint:
                 where.append("r.endpoint=%s"); args.append(endpoint)
+            if model:
+                where.append("r.model=%s"); args.append(model)
             if status:
                 where.append("r.status=%s"); args.append(status)
+            # Local calendar day of the request, so the filter matches what a user in Uzbekistan calls "that day".
+            if date_from:
+                where.append("(r.requested_at_utc AT TIME ZONE 'Asia/Tashkent')::date >= %s"); args.append(date_from)
+            if date_to:
+                where.append("(r.requested_at_utc AT TIME ZONE 'Asia/Tashkent')::date <= %s"); args.append(date_to)
             w = (" WHERE " + " AND ".join(where)) if where else ""
             total = c.execute(f"SELECT count(*) AS n FROM collection_runs r{w}", args).fetchone()["n"]
             items = c.execute(f"SELECT {RUN_COLS} FROM collection_runs r JOIN sites s USING (site_id){w}"
