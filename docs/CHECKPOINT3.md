@@ -1,6 +1,7 @@
 # Checkpoint 3 – Analysis and Decision Support (LO5)
 
 Builds on [Checkpoint 2](CHECKPOINT2.md). `git checkout cp2` still works independently.
+**Corrected tag:** `cp3.1` = `94e39a8de5aa39ae018a81107d89ddbe0079f724` (29 Nov) supersedes `cp3` for real data: sufficiency gate per partition (ADR-009), study window +14 days (ADR-007), ERA5 for RC2 (ADR-008), DB session pinned to UTC. `cp3` is kept unchanged as the original record.
 **Data rule:** every result comes from this project's own collector (tables written by `collect`, `collect-archive`).
 `tests/synth.py` builds a clearly labelled **synthetic** database that is used only to test the code, never for any result.
 

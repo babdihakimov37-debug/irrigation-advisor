@@ -11,7 +11,7 @@ not field measurements. This is not agronomic advice.
 
 **Stages:** [CP1](docs/CHECKPOINT1.md) collection MVP · [CP2](docs/CHECKPOINT2.md) reliability, later-version retrieval, quality monitoring, offline rebuild ·
 [CP3](docs/CHECKPOINT3.md) features, rules, statistics, models, robustness · [CP4](docs/CHECKPOINT4.md) API + dashboard, end to end.
-Each stage is a git tag (`git checkout cp1` … `cp4`) that runs independently.
+Each stage is a git tag (`git checkout cp1` … `cp4`) that runs independently; `cp3.1` and `cp4.1` are corrected tags for the fixes made after real collection began (see CHECKPOINT3/4).
 Evidence: [checkpoint evidence register](docs/EVIDENCE_REGISTER.md) · [decision records](docs/decisions/) ·
 [AI-use log](docs/AI_USE_LOG.md) · [report draft](docs/REPORT_DRAFT.md) · student guide in Uzbek: [YORIQNOMA_UZ](docs/YORIQNOMA_UZ.md).
 

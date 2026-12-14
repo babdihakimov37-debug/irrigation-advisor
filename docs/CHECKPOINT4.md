@@ -1,6 +1,7 @@
 # Checkpoint 4 – Integrated End-to-End System (LO1, LO2, LO5)
 
-Builds on [Checkpoint 3](CHECKPOINT3.md). `git checkout cp3` still works independently.
+Builds on [Checkpoint 3](CHECKPOINT3.md). `git checkout cp3` (or the corrected `cp3.1`) still works independently.
+**Corrected tag:** `cp4.1` = `daf4fffa9d0b5c2a8daddd29b9ec8c19b795cdfe` (10 Dec) is the system as demonstrated: everything in `cp3.1`, plus the redesigned dashboard, /api/forecast and /api/study, AC10/AC11, and the collection fixes (ADR-010, ADR-011). `cp4` is kept unchanged as the original record.
 
 ## 1. Value statement
 
