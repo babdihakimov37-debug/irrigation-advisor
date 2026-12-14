@@ -14,4 +14,13 @@
 | 2026-11-29 | Claude Code (Anthropic, Opus 5.5) | Run-and-check of the whole system; found that GitHub started only 2 of ~17 scheduled hourly collections | Compared 3 options (external trigger, extra cron + guard, local backup) in ADR-010. Chose extra cron triggers + `irrigation.ciplan` guard (reads the committed manifest, so a slot is never stored twice; earlier manual runs had stored `2205Z` twice). Archive now runs from 07Z instead of only at 07Z, and a manual run no longer forces it | 8 new tests; full suite on local PostgreSQL 16; workflow run checked on GitHub after the push |
 | 2026-12-08 | Claude Code (Anthropic, Opus 5.5) | Review of collected data (9 of 27 cutoffs passed) and of whether missed days could be recovered | Interim report saved as evidence; ADR-011 (gap analysis, options, no-backfill decision, cutoff-window triggers); doc and comment updates. **Rejected suggestion (mine, to Claude):** "get data for past days that were not received". Claude refused to backfill primary data and gave the reasons: brief rules, the receipt-time leakage control, and a live Previous Runs check that returned no soil moisture. I accepted this | Numbers re-derived from `irrigation report` and the `daily_features` snapshot ages; Previous Runs call made live (48/48 ET₀, 0/48 soil moisture); no code logic changed, comments only |
 
+## Material AI assistance and how it was checked (report Table 11)
+
+| Date | Purpose | How I checked, corrected or rejected it |
+|---|---|---|
+| 12–16 Nov | Code, database, tests and documents for CP1–CP4, based on my approved proposal | Ran all tests on PostgreSQL 16; turned off checks on purpose to make sure the tests fail; checked variable names in the API documentation |
+| 16 Nov | Input and cutoff code | My test found a wrong cutoff time; I checked by hand that 18:00 Tashkent is 13:00 UTC and corrected it |
+| 29 Nov | Live API check; time-zone and data-limit errors | Live results recorded in ADR-008; calculations checked by hand; tests run again |
+| 11 Dec | Early analysis and figures | All numbers produced again from my database |
+
 Rejected/corrected AI suggestions: `<< add real examples as they happen, e.g. changed model, thresholds, ranges >>`
