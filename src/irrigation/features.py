@@ -43,17 +43,24 @@ def snapshot_hours(conn: psycopg.Connection, run_id: int, start: datetime, end: 
 
 
 def compute_feature_row(hours: dict, snap: dict, target_date: date, horizon: str, cutoff: datetime | None = None) -> dict:
+    """Turn the hourly values of ONE snapshot into the daily feature row for target day D (pure function, no DB).
+
+    `hours` maps UTC valid time -> hourly values from the chosen snapshot; `snap` holds its run_id and receipt time.
+    """
     cutoff = cutoff or cutoff_utc(target_date, horizon)
-    day = aggregate_day(hours, target_date)
-    prev = aggregate_day(hours, target_date - timedelta(days=1))
-    sm = soil_at(hours, cutoff)
+    day = aggregate_day(hours, target_date)                         # forecast for D, as known at the cutoff
+    prev = aggregate_day(hours, target_date - timedelta(days=1))    # D-1 from the same snapshot (persistence baseline)
+    sm = soil_at(hours, cutoff)                                     # soil moisture at the cutoff hour (3 layers)
+    # count valid hourly soil values per layer for day D; the weakest layer decides (rule R0 needs >= 22 of 24)
     soil_counts = []
     for var in ("soil_moisture_0_to_7cm", "soil_moisture_7_to_28cm", "soil_moisture_28_to_100cm"):
         start, _ = local_day_bounds_utc(target_date)
         soil_counts.append(sum(1 for i in range(24) if (hours.get(start + timedelta(hours=i)) or {}).get(var) is not None))
     n_soil = min(soil_counts)
+    # snapshot age at the cutoff in hours; more than 6 h means the data are STALE (rule R0, ADR-011)
     age = (cutoff - snap["received_at_utc"]).total_seconds() / 3600.0
     nv = day.n_valid
+    # "usable" = fresh snapshot + enough valid hours + soil moisture present; this flag drives the O1 data target (S2)
     usable = (age <= 6.0 and nv["et0_fao_evapotranspiration"] >= MIN_VALID_HOURS and nv["precipitation"] >= MIN_VALID_HOURS
               and n_soil >= MIN_VALID_HOURS and all(v is not None for v in sm))
     return dict(
@@ -75,6 +82,7 @@ _COLUMNS = ("run_id", "cutoff_utc", "received_at_utc", "age_hours", "n_valid_et0
 
 def build_feature(conn: psycopg.Connection, site: dict, target_date: date, horizon: str, model: str) -> str:
     """Build one row. Returns 'inserted' | 'exists' | 'no_snapshot'."""
+    # rows are never rebuilt: the first row written after the cutoff is the one that was "known at decision time"
     if conn.execute("SELECT 1 FROM daily_features WHERE site_id=%s AND target_date=%s AND horizon_code=%s",
                     (site["site_id"], target_date, horizon)).fetchone():
         return "exists"
@@ -84,8 +92,10 @@ def build_feature(conn: psycopg.Connection, site: dict, target_date: date, horiz
         return "no_snapshot"
     day_start, day_end = local_day_bounds_utc(target_date)
     prev_start = day_start - timedelta(days=1)
+    # read the snapshot from D-1 (or the cutoff, if earlier) to the end of D: enough for D, D-1 and soil at the cutoff
     hours = snapshot_hours(conn, snap["run_id"], min(cutoff, prev_start), day_end)
     row = compute_feature_row(hours, snap, target_date, horizon)
+    # the table's CHECK (received_at_utc <= cutoff_utc) is a second, database-level guard against leakage
     conn.execute(
         f"INSERT INTO daily_features (site_id, target_date, horizon_code, {', '.join(_COLUMNS)}) "
         f"VALUES (%s, %s, %s, {', '.join(['%s'] * len(_COLUMNS))}) ON CONFLICT DO NOTHING",

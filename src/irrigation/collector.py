@@ -18,7 +18,7 @@ from psycopg.types.json import Jsonb
 from . import openmeteo
 from .config import ATTRIBUTION, ATTRIBUTION_ERA5, Settings
 from .later import update_later_estimates
-from .rawstore import save_raw
+from .rawstore import log_failure, save_raw
 from .timeutil import floor_minute, utc_now
 from .validation import HOURLY_VARIABLES, Issue, ResponseValidationError, validate_response
 
@@ -112,6 +112,7 @@ def _base(job: Job, code_version: str, received, attempts: int, url: str, http, 
 
 def persist_body(conn: psycopg.Connection, job: Job, base: dict, body: bytes, name: str) -> CollectionResult:
     """Validate a received (HTTP 200) body and store it atomically. Used by live collection and by rebuild."""
+    # Step 1 - structure check. A broken response is logged as a failed run and nothing else is stored.
     try:
         payload = json.loads(body)
         validated = validate_response(payload, job.variables, float(job.site["latitude"]), float(job.site["longitude"]))
@@ -121,6 +122,8 @@ def persist_body(conn: psycopg.Connection, job: Job, base: dict, body: bytes, na
         log.warning("%s: %s", name, msg)
         return CollectionResult(name, "failed", rid, 200, message=msg)
 
+    # Step 2 - one transaction: the run row, all hourly rows and all quality issues are saved together or not at all,
+    # so the database never holds a half-stored snapshot.
     table = HOURLY_TABLE[job.endpoint]
     try:
         with conn.transaction():
@@ -181,6 +184,10 @@ def run_job(conn: psycopg.Connection, job: Job, settings: Settings, fetcher: Fet
     if outcome.body is None:
         msg = outcome.error or "no response"
         rid = _record_failure(conn, base, f"no response after {outcome.attempts} attempt(s): {msg}", "network_error")
+        log_failure(settings.raw_dir, name, job.slot, {
+            "endpoint": job.endpoint, "model": job.model, "received_at_utc": None,  # no response was received
+            "request_url": outcome.request_url, "params": job.params, "http_status": None,
+            "attempts": outcome.attempts, "code_version": settings.code_version, "error": msg[:2000]})
         log.warning("%s: network failure: %s", name, msg)
         return CollectionResult(name, "failed", rid, None, message=msg)
 

@@ -235,7 +235,8 @@ def cmd_rebuild(args, settings: Settings) -> int:
         db.init_db(conn)
         res = rebuild.rebuild_from_raw(conn, settings.raw_dir)
         sums = rebuild.table_checksums(conn)
-    print(f"replayed {res.replayed} stored responses, {res.duplicates} already present, {res.skipped} skipped")
+    print(f"replayed {res.replayed} stored responses, {res.duplicates} already present, {res.skipped} skipped; "
+          f"{res.failures_logged} failed requests restored as failed runs")
     for item in res.corrupt:
         print(f"CORRUPT raw file (hash mismatch): {item}")
     for item in res.failed:
@@ -374,7 +375,16 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+def _safe_console() -> None:
+    """Windows consoles often use a legacy code page (e.g. cp1251) that cannot print θ, ° or ₀; `show` crashed there.
+    Replace unprintable characters instead of raising UnicodeEncodeError (found 2026-12-11 while preparing the report)."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure") and (stream.encoding or "").lower().replace("-", "") != "utf8":
+            stream.reconfigure(errors="replace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _safe_console()
     args = build_parser().parse_args(argv)
     settings = Settings.from_env()
     return args.fn(args, settings)

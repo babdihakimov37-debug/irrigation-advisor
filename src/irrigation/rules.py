@@ -21,33 +21,41 @@ LAYERS = ((0.0, 0.07), (0.07, 0.28), (0.28, 1.00))
 
 @dataclass(frozen=True)
 class RuleParams:
+    """All rule thresholds in one immutable object (stored as a row of `ruleset_parameters`, version v1).
+
+    Values are the approved assumptions for early-stage winter wheat on loam (FAO-56, proposal §3). They are
+    parameters, not hidden constants, so the sensitivity analysis can vary them with `with_(...)`.
+    """
     ruleset_version: str = "v1"
-    kc: float = 0.40
-    zr_m: float = 0.50
-    theta_fc: float = 0.25
-    theta_wp: float = 0.12
-    p_depletion: float = 0.55
-    rain_threshold_mm: float = 5.0
-    rain_efficiency: float = 0.8
-    borderline_fraction: float = 0.70
+    kc: float = 0.40                 # crop coefficient: crop water use = Kc x ET0 (early-stage winter wheat)
+    zr_m: float = 0.50               # effective root depth [m]
+    theta_fc: float = 0.25           # field capacity [m3/m3]: the "full" soil-water content for loam
+    theta_wp: float = 0.12           # wilting point [m3/m3]: below this the plant cannot extract water
+    p_depletion: float = 0.55        # share of TAW that can be used before the crop is stressed (RAW = p x TAW)
+    rain_threshold_mm: float = 5.0   # rain below 5 mm/day is treated as ineffective (Pe = 0)
+    rain_efficiency: float = 0.8     # share of rain >= 5 mm that reaches the root zone (Pe = 0.8 x P)
+    borderline_fraction: float = 0.70  # Dr1 between 0.70 x RAW and RAW -> REVIEW (borderline band)
     # Pre-registered in the proposal (§8) before any data were seen. Do not tune it after looking at results: on
     # 3 Dec three sites missed it by 0.1 h and stay STALE (ADR-011). Practical meaning: a target day is usable only if
     # a snapshot is received 07:00-13:00 UTC on D-1 (cutoff 13:00 UTC = 18:00 Asia/Tashkent).
     stale_hours: float = 6.0
-    min_valid_hours: int = 22
-    et0_max_mm_day: float = 15.0
-    sm_max: float = 0.60
+    min_valid_hours: int = 22        # R0: a day needs >= 22 of 24 valid hourly values for each required variable
+    et0_max_mm_day: float = 15.0     # R0 plausibility limit for daily ET0
+    sm_max: float = 0.60             # R0 plausibility limit for soil moisture [m3/m3]
 
     @property
     def taw_mm(self) -> float:
+        """Total available water [mm] = 1000 x (theta_FC - theta_WP) x Zr  ->  1000 x 0.13 x 0.5 = 65 mm."""
         return 1000.0 * (self.theta_fc - self.theta_wp) * self.zr_m
 
     @property
     def raw_mm(self) -> float:
+        """Readily available water [mm] = p x TAW  ->  0.55 x 65 = 35.75 mm (the CONSIDER threshold)."""
         return self.p_depletion * self.taw_mm
 
     @property
     def borderline_mm(self) -> float:
+        """Lower edge of the borderline band = 0.70 x RAW = 25.0 mm."""
         return self.borderline_fraction * self.raw_mm
 
     def with_(self, **changes) -> "RuleParams":
@@ -111,12 +119,20 @@ def classify(dr1: float, params: RuleParams) -> str:
 
 
 def projected_depletion(inp: RuleInputs, params: RuleParams, with_rain: bool = True) -> tuple[float, float, float, float, float]:
-    """R1 + R2 -> (theta_rz, Dr0, ETc, Pe, Dr1)."""
+    """R1 + R2 -> (theta_rz, Dr0, ETc, Pe, Dr1).
+
+    A simple one-day soil-water balance: how far below field capacity will the root zone be at the end of day D?
+    `with_rain=False` repeats the calculation without the rain term (used for the RAIN_FORECAST reason and Q3).
+    """
+    # R1: current state. Depletion Dr0 = water missing from the root zone now (0 when at or above field capacity).
     theta = root_zone_theta(inp.sm, params.zr_m)                       # type: ignore[arg-type]
     dr0 = 1000.0 * params.zr_m * max(0.0, params.theta_fc - theta)
+    # R2: tomorrow's crop water use (ETc) increases depletion ...
     etc = params.kc * inp.et0_mm_day                                   # type: ignore[operator]
+    # ... and effective rain (Pe) decreases it; small rain (< 5 mm) is ignored.
     p = inp.precip_mm or 0.0
     pe = params.rain_efficiency * p if (with_rain and p >= params.rain_threshold_mm) else 0.0
+    # Projected end-of-day depletion, kept inside the physical range [0, TAW].
     dr1 = min(params.taw_mm, max(0.0, dr0 + etc - pe))
     return theta, dr0, etc, pe, round(dr1, 6)
 
@@ -141,6 +157,8 @@ def check_inputs(inp: RuleInputs, params: RuleParams) -> tuple[str, str] | None:
 
 
 def decide(inp: RuleInputs, params: RuleParams = RuleParams()) -> Decision:
+    """Main entry point: apply R0-R5 to one site-day and return the recommendation with all numbers behind it."""
+    # R0 first: unreliable data always give REVIEW with a reason code - never a guessed CONSIDER/POSTPONE.
     problem = check_inputs(inp, params)
     if problem:
         reason, detail = problem

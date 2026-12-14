@@ -65,6 +65,8 @@ def plan(entries: list[dict], now: datetime, sites: tuple[str, ...] | None = Non
     """Return {"slot", "missing_sites", "forecast", "archive"} for a run executing at `now`."""
     sites = sites or tuple(s.name for s in SITES)
     slot = current_slot(now)
+    # only a successful (HTTP 200) response counts as collected; an error body must not stop the next trigger retrying
+    entries = [e for e in entries if (e.get("meta") or {}).get("http_status", 200) == 200]
     have = {e.get("site") for e in entries if _kind(e) == "forecast" and _slot(e) == slot}
     missing = [s for s in sites if s not in have]
     today = now.astimezone(UTC).date()

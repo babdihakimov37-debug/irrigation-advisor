@@ -78,3 +78,12 @@ def test_main_writes_github_outputs(tmp_path, monkeypatch):
     assert got["sites"].split() == list(SITES)
     datetime.fromisoformat(got["slot"])
     json.dumps(got)
+
+
+def test_an_error_response_does_not_count_as_collected():
+    """Fixed 2026-12-11: a stored HTTP 500 body must not stop the :20/:35 triggers retrying that site."""
+    slot = datetime(2026, 11, 30, 3, 5, tzinfo=UTC)
+    entries = [entry(s, slot) for s in SITES]
+    entries[0]["meta"] = {"http_status": 500}
+    p = ciplan.plan(entries, datetime(2026, 11, 30, 3, 25, tzinfo=UTC), SITES)
+    assert p["forecast"] and p["missing_sites"] == ["Fergana"]

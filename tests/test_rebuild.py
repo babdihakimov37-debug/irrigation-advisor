@@ -73,3 +73,22 @@ def test_failed_http_responses_are_not_replayed(conn, settings, make_conn):
     fresh = make_conn()
     summary = rebuild.rebuild_from_raw(fresh, settings.raw_dir)
     assert summary.replayed == 0 and summary.skipped == 4
+
+
+def test_failed_requests_survive_a_rebuild(conn, settings, make_conn):
+    """O1/O2 (fixed 2026-12-11): HTTP errors and network failures are logged runs after a rebuild too."""
+    from irrigation.openmeteo import FetchOutcome
+    slot = datetime(2026, 11, 18, 10, 5, tzinfo=UTC)
+    collector.collect_all(conn, settings, slot, fetcher=make_fetcher(lambda n, p: (500, b'{"error":true}')))
+
+    def timeout(url, params, settings, sleep=None):
+        return FetchOutcome(body=None, status_code=None, attempts=3, received_at=None, request_url=url,
+                            error="ReadTimeout")
+    collector.collect_all(conn, settings, slot.replace(hour=11), fetcher=timeout)
+    fresh = make_conn()
+    summary = rebuild.rebuild_from_raw(fresh, settings.raw_dir)
+    assert summary.replayed == 0 and summary.failures_logged == 8
+    rows = fresh.execute("SELECT status, http_status FROM collection_runs ORDER BY requested_at_utc").fetchall()
+    assert [r["status"] for r in rows] == ["failed"] * 8
+    assert [r["http_status"] for r in rows] == [500] * 4 + [None] * 4
+    assert rebuild.rebuild_from_raw(fresh, settings.raw_dir).failures_logged == 0     # idempotent

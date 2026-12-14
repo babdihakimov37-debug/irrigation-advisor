@@ -16,15 +16,19 @@ from sklearn.linear_model import LinearRegression
 
 from .stats import date_block_bootstrap, percentile_ci
 
+# Inputs of LR and RF. The provider's ET0 forecast is deliberately NOT a feature: it is a separate comparator.
 FEATURES = ["temp_mean_c", "temp_max_c", "temp_min_c", "rh_mean_pct", "wind_mean_ms", "precip_mm",
             "shortwave_sum_whm2", "theta_rz"]
 PREDICTORS = ("persistence", "linear_regression", "random_forest", "provider_forecast")
+# Random Forest search space: 2 x 3 x 2 = 12 settings; shallow trees and larger leaves limit overfitting on few dates
 RF_GRID = [{"n_estimators": n, "max_depth": d, "min_samples_leaf": leaf}
            for n in (100, 200) for d in (3, 6, None) for leaf in (1, 3)]
 SEED = 20261116
 
 
 def metrics(y: Sequence[float], yhat: Sequence[float]) -> dict:
+    """MAE (typical error, mm/day), RMSE (punishes big misses), R2 (share of variance explained) and
+    relative MAE (MAE / mean ET0, so errors can be compared with the size of the target)."""
     y, yhat = np.asarray(y, float), np.asarray(yhat, float)
     err = yhat - y
     mae = float(np.mean(np.abs(err)))
@@ -60,6 +64,8 @@ class Fitted:
 
 
 def fit_predictor(name: str, train: pd.DataFrame, sites: Sequence[str], rf_params: dict | None = None, seed: int = SEED) -> Fitted:
+    """Fit one of the four predictors on training rows only. The two reference predictors need no fitting:
+    persistence = "tomorrow's ET0 equals today's"; provider_forecast = Open-Meteo's own ET0 forecast."""
     if name == "persistence":
         return Fitted(name, lambda d: d["et0_prev_day_mm"].to_numpy(float), hashlib.sha256(b"persistence").hexdigest(), {})
     if name == "provider_forecast":
@@ -78,6 +84,8 @@ def fit_predictor(name: str, train: pd.DataFrame, sites: Sequence[str], rf_param
 
 def forward_chaining_folds(dates: Sequence, min_train: int = 8, test_size: int = 2, embargo: int = 1) -> list[tuple[list, list]]:
     """Expanding-window folds over sorted unique dates: train | embargo | test. No test date precedes a train date."""
+    # Example with 12 dates, min_train=8, test_size=2, embargo=1: train d1-d8 | skip d9 | test d10-d11.
+    # The embargo day stops a model from benefiting from the strong similarity of neighbouring days.
     ds = sorted(set(dates))
     folds, t = [], min_train
     while t + embargo + test_size <= len(ds):

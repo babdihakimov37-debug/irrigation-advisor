@@ -10,6 +10,7 @@ from pathlib import Path
 from .timeutil import ensure_utc, utc_now
 
 MANIFEST_NAME = "manifest.jsonl"
+FAILURES_NAME = "failures.jsonl"   # requests that produced no response body (timeouts, connection errors)
 
 
 def sha256_hex(data: bytes) -> str:
@@ -56,3 +57,27 @@ def manifest_entries(raw_dir: Path) -> list[dict]:
     if not path.is_file():
         return []
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def log_failure(raw_dir: Path, site_name: str, slot: datetime, meta: dict) -> None:
+    """Append a request that returned no body to failures.jsonl, so the failure survives a rebuild (objective O1:
+    every failed request logged). Kept apart from the manifest: the GitHub Actions duplicate guard reads the manifest
+    and must still retry a slot whose request failed."""
+    Path(raw_dir).mkdir(parents=True, exist_ok=True)
+    entry = {"site": site_name, "slot_utc": ensure_utc(slot).isoformat(), "logged_at_utc": utc_now().isoformat(), "meta": meta}
+    with open(Path(raw_dir) / FAILURES_NAME, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def failure_entries(raw_dir: Path) -> list[dict]:
+    path = Path(raw_dir) / FAILURES_NAME
+    if not path.is_file():
+        return []
+    out = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            try:
+                out.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    return out

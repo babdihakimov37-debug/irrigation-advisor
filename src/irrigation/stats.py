@@ -24,15 +24,19 @@ def block_indices(n: int, block_len: int, rng: np.random.Generator) -> np.ndarra
 
 def date_block_bootstrap(dates: Sequence, arrays: Arrays, stat: Callable[[Arrays], float], resamples: int,
                          block_len: int, seed: int) -> np.ndarray:
-    """Resample whole date blocks (all sites of a date move together). Returns `resamples` bootstrap statistics."""
+    """Resample whole date blocks (all sites of a date move together). Returns `resamples` bootstrap statistics.
+
+    Why blocks of dates: neighbouring days are similar (autocorrelation) and the four sites share weather, so
+    resampling single rows would pretend we have more independent information than we do and give too-narrow CIs.
+    """
     dates = np.asarray(dates)
-    uniq, inverse = np.unique(dates, return_inverse=True)
-    positions = [np.flatnonzero(inverse == i) for i in range(len(uniq))]
-    rng = np.random.default_rng(seed)
+    uniq, inverse = np.unique(dates, return_inverse=True)            # sorted unique dates; row -> date index
+    positions = [np.flatnonzero(inverse == i) for i in range(len(uniq))]  # rows (all sites) belonging to each date
+    rng = np.random.default_rng(seed)                               # fixed seed -> identical results on every run
     out = np.empty(resamples)
     for b in range(resamples):
-        pick = block_indices(len(uniq), block_len, rng)
-        rows = np.concatenate([positions[i] for i in pick])
+        pick = block_indices(len(uniq), block_len, rng)             # e.g. dates 4,5,6, 11,12,13, ... (blocks of 3)
+        rows = np.concatenate([positions[i] for i in pick])         # take every site's row for each picked date
         out[b] = stat({k: v[rows] for k, v in arrays.items()})
     return out
 
@@ -87,23 +91,28 @@ def q2_temperature_hypothesis(df: pd.DataFrame, block_len: int = 3, resamples: i
     """H0: T = 0 vs H1: T > 0 (one-sided, fixed in advance). df columns: site, date, temp (daily mean), et0 (mm/day)."""
     d = df.dropna(subset=["temp", "et0"]).copy()
     d["site_code"] = pd.factorize(d["site"])[0]
+    # groups are split at EACH SITE'S OWN median temperature, so climate differences between sites cancel out
     med = d.groupby("site")["temp"].transform("median")
     d["high"] = d["temp"] >= med
     arrays = {"site": d["site_code"].to_numpy(), "high": d["high"].to_numpy(), "y": d["et0"].to_numpy()}
-    t_obs = _t_stat(arrays)
+    t_obs = _t_stat(arrays)                                          # observed effect in mm/day
 
     def run(L: int) -> dict:
         boot = date_block_bootstrap(d["date"].to_numpy(), arrays, _t_stat, resamples, L, seed)
+        # p-value: centre the bootstrap distribution on 0 (= what H0 says) and ask how often it reaches t_obs.
+        # The +1 in numerator and denominator means p is never exactly 0 (tested in T10).
         centred = boot - np.nanmean(boot)
         p = (1 + np.sum(centred >= t_obs)) / (resamples + 1)
         lo, hi = percentile_ci(boot)
         return {"block_days": L, "ci95": [lo, hi], "p_value": float(p)}
 
     low_mean = float(d.loc[~d["high"], "et0"].mean())
-    primary = run(block_len)
+    primary = run(block_len)                                         # the pre-registered result (3-day blocks)
+    # dependence diagnostics: lag-1 autocorrelation of the daily mean ET0 and the resulting effective sample size
     daily = d.groupby("date")["et0"].mean()
     rho = lag1_autocorr(daily.sort_index().to_numpy())
     n_dates = int(d["date"].nunique())
+    # Welch and Mann-Whitney assume independent days, which is false here: reported for comparison only
     welch = sps.ttest_ind(d.loc[d["high"], "et0"], d.loc[~d["high"], "et0"], equal_var=False, alternative="greater")
     mwu = sps.mannwhitneyu(d.loc[d["high"], "et0"], d.loc[~d["high"], "et0"], alternative="greater")
     return {
